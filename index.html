@@ -306,7 +306,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='3.9',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='4.0',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},savedAt:S.savedAt||0});
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{}});
@@ -1528,14 +1528,31 @@ function gpHTML(){
   else{allSessions().forEach(x=>{if(x.s.optional||x.s.extra)return;tot++;if(S.log[x.s.id]&&S.log[x.s.id].st==='done')done++;});
     txt=`<b>${done}</b> de ${tot} sesiones`;}
   const pct=tot?Math.min(100,done/tot*100):0;
-  return `<div class="gp"><div class="row"><span class="txt">${txt} · ${Math.round(pct)} %</span><span class="ch" role="radiogroup" aria-label="Qué muestra la barra">${[['km','Km'],['ses','Sesiones'],['weeks','Semanas']].map(([k,l])=>`<button role="radio" aria-checked="${m===k}" class="${m===k?'on':''}" data-a="gpm" data-v="${k}">${l}</button>`).join('')}</span></div><div class="bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`;}
+  return `<div class="gp"><div class="row"><span class="txt">${txt} · ${Math.round(pct)} %</span></div><div class="bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`;}
+function settingsHTML(){
+  const a=S.answers||{},ar=UI.armed.reset,light=document.documentElement.getAttribute('data-theme')==='light',gm=gpMode();
+  const sd=a.strDays==null||a.strDays===''?2:+a.strDays,sm=[20,30,45,60].includes(+a.strMin)?+a.strMin:45;
+  const ML={g:'Gimnasio',m:'Mancuernas o kettlebell',b:'Bandas o TRX',p:'Peso corporal'},mt=(Array.isArray(a.strMat)&&a.strMat.length?a.strMat:['g']).map(x=>ML[x]).filter(Boolean).join(', ');
+  const seg=(act,opts,cur)=>`<div class="seg" role="radiogroup">`+opts.map(([v,l])=>`<button type="button" role="radio" aria-checked="${cur===v}" class="${cur===v?'on':''}" data-a="${act}" data-v="${v}">${l}</button>`).join('')+'</div>';
+  return `<div class="fade"><div class="lt">Ajustes</div><button class="link" data-a="setBack" style="margin:2px 0 14px">‹ Volver al plan</button>
+  <div class="card"><h3>Mi plan</h3><p class="small">Carrera, fechas, días, ritmos y disponibilidad.</p><button class="btn sec" data-a="edit">Editar respuestas</button></div>
+  <div class="card"><h3>Fuerza</h3><p class="small">${sd===0?'Sin sesiones de fuerza':`${sd} ${sd===1?'día':'días'} por semana · ${sm} min · ${esc(mt)}`}</p><button class="btn sec" data-a="fzOpen">Cambiar días, duración y material</button></div>
+  ${pushCardHTML()}
+  <div class="card"><h3>Apariencia</h3><span class="flabel">Tema</span>${seg('themeSet',[['dark','Oscuro'],['light','Claro']],light?'light':'dark')}
+  <span class="flabel" style="margin-top:12px">La barra de progreso muestra</span>${seg('gpm',[['km','Km'],['ses','Sesiones'],['weeks','Semanas']],gm)}</div>
+  <div class="card"><h3>Correr juntos</h3><p class="small">Para invitar a alguien, toca "Correr con alguien" en cualquier sesión de carrera. Si te mandaron un enlace, ábrelo aquí.</p><button class="btn sec" data-a="jInbox">Tengo una invitación</button></div>
+  <div class="card"><h3>Datos</h3><div class="row"><button class="btn sec" data-a="copy">Copiar plan</button><button class="btn sec" data-a="backup">Exportar progreso</button></div>
+  <button class="btn ${ar?'armed':'danger'}" style="margin-top:8px" data-a="reset">${ar?'Pulsa otra vez para borrar':'Empezar de nuevo'}</button>
+  <div class="foot" id="sync" role="status">${syncText()}</div></div>
+  <div class="foot">Este plan es orientativo y no sustituye una valoración médica o profesional.</div></div>`;
+}
 function headerHTML(){
   const d=dayDiff(today0(),RACE),a=S.answers;
   const G=a.dist==='gen';
   const cnt=G?(d>=0?`<b>${d+1}</b><span>${d===0?'día':'días'} de bloque</span>`:'<b>0</b><span>Bloque terminado</span>'):d>0?`<b>${d}</b><span>${d===1?'día':'días'} para la carrera</span>`:d===0?'<b>Hoy</b><span>es la carrera</span>':'<b>0</b><span>Carrera completada</span>';
   let rd='';try{const r=riskNow();if(r&&r.items.length+(r.pain?1:0)>0){const c=r.lvl==='red'?'red':r.lvl==='orange'?'orange':'green';rd=`<button data-a="tab" data-v="res" aria-label="Estado de la carga" style="display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:12px;color:var(--t2)"><i style="width:10px;height:10px;border-radius:50%;background:var(--${c});display:inline-block"></i>Carga</button>`;}else if(r&&logsOf(S.plan,today0()).length)rd=`<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t2)"><i style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></i>Carga</span>`;}catch(e){}
   return `<div class="hero"><div><div class="lt">EntrenApp Run</div><div class="sub">${esc(a.name)} · ${G?'Forma general · Bloque '+(+a.blk||1)+' · hasta el '+fmtL(RACE):esc(a.raceName)+' · '+DCFG[a.dist].lab+' · '+fmtL(RACE)}${dayDiff(today0(),startOf(a))>0?' · Empiezas el '+fmtD(startOf(a)):''}</div></div><div class="count">${cnt}${rd?'<div>'+rd+'</div>':''}</div></div>${gpHTML()}
-  <div class="tabs"><div class="seg" role="tablist">${[['plan','Plan'],['res','Resumen'],['prog','Progreso'],['ritmos','Ritmos']].map(([k,l])=>`<button role="tab" aria-selected="${UI.tab===k}" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}${k==='res'&&needsAttention()?'<i class="dot" aria-label="Pendiente"></i>':''}</button>`).join('')}</div>${themeBtn()}</div>`;
+  <div class="tabs"><div class="seg" role="tablist">${[['plan','Plan'],['res','Resumen'],['prog','Progreso'],['ritmos','Ritmos']].map(([k,l])=>`<button role="tab" aria-selected="${UI.tab===k}" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}${k==='res'&&needsAttention()?'<i class="dot" aria-label="Pendiente"></i>':''}</button>`).join('')}</div>${gearBtn()}</div>`;
 }
 function actionsHTML(){
   const ar=UI.armed.reset;
@@ -1618,7 +1635,7 @@ function pushCardHTML(){
 if(pushPrefs().on)addEventListener('load',()=>setTimeout(()=>pushSync(false),1500));
 function resTab(P){
   const a=S.answers,cw=curWeek(),meta=S.meta;
-  let h=blockCardHTML()+riskHTML()+viaHTML()+propHTML()+adjHTML()+pushCardHTML();const G=a.dist==='gen';
+  let h=blockCardHTML()+riskHTML()+viaHTML()+propHTML()+adjHTML();const G=a.dist==='gen';
   const ws=warnings(a,P,meta);
   if(ws.length)h+=ws.map(w=>`<div class="alert" style="--c:var(--${w.c})"><b>${w.t}</b><p>${w.x}</p></div>`).join('');
   const tot=S.plan.reduce((t,W)=>t+W.vol,0);
@@ -1633,7 +1650,7 @@ function resTab(P){
   <div class="stat"><div class="k">Tirada más larga</div><div class="v">${nf(meta.peakL,1)} km</div><div class="d">${G?'En el plan':meta.rwRace?'Carrera con correr y caminar':'Antes de la puesta a punto'}</div></div></div>`;
   h+=volChart(cw);
   h+=rulesHTML();
-  h+=actionsHTML();
+  h+=`<button class="btn sec" style="margin-top:14px" data-a="settings">Ajustes</button><div class="foot">Este plan es orientativo y no sustituye una valoración médica o profesional.</div>`;
   return h;
 }
 function lineChart(title,series,opt){
@@ -1694,12 +1711,14 @@ function welcomeHTML(){
   <div class="actions"><button class="btn" data-a="start">Empezar cuestionario</button><button class="btn sec" data-a="backup">Restaurar una copia de seguridad</button></div></div>`;
 }
 let lastScroll=0;
+function gearBtn(){return `<button class="thm" data-a="settings" aria-label="Ajustes"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>`;}
 function themeBtn(){const l=document.documentElement.getAttribute('data-theme')==='light';
 return `<button class="thm" data-a="theme" aria-label="${l?'Cambiar a modo oscuro':'Cambiar a modo claro'}">${l?'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'}</button>`;}
 function render(keep){
   const app=document.getElementById('app'),y=window.scrollY;
   if(UI.view==='welcome')app.innerHTML=welcomeHTML();
   else if(UI.view==='quiz')app.innerHTML=quizHTML();
+  else if(UI.view==='settings')app.innerHTML=settingsHTML();
   else{
     const P=profile(S.answers);
     let h=headerHTML()+'<div class="fade">';
@@ -1887,6 +1906,9 @@ document.addEventListener('click',async e=>{
   else if(A==='back'){UI.errs={};UI.step--;render();window.scrollTo(0,0);}
   else if(A==='cancelEdit'){S.draft=null;UI.editing=false;UI.view='plan';save();render();window.scrollTo(0,0);}
   else if(A==='theme'){const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('entrenappRunAvisos.theme',t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#F2F2F7':'#000000';render(true);}
+  else if(A==='settings'){UI.view='settings';render();window.scrollTo(0,0);}
+  else if(A==='setBack'){UI.view='plan';render();window.scrollTo(0,0);}
+  else if(A==='themeSet'){const t=b.dataset.v;document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('entrenappRunAvisos.theme',t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#F2F2F7':'#000000';render(true);}
   else if(A==='tab'){UI.tab=b.dataset.v;render();window.scrollTo(0,0);}
   else if(A==='wk'){const w=+b.dataset.w;if(UI.open.has(w))UI.open.delete(w);else UI.open.add(w);render(true);}
   else if(A==='done'||A==='editLog'){const s0=findS(id),l=S.log[id];UI.lf={id,hr:l&&l.hr?l.hr:'',km:l&&l.km!=null?l.km:(s0.km||''),min:l&&l.min!=null?l.min:s0.min,paceTxt:l&&l.pace?mmss(l.pace):'',rpe:l?l.rpe:null,pain:l?+l.pain||0:0,zone:l?l.zone||'':'',note:l?l.note||'':''};render(true);}
@@ -1934,7 +1956,7 @@ document.addEventListener('click',async e=>{
   else if(A==='fzOpen'){const a=S.answers||{};UI.fz={strDays:a.strDays==null||a.strDays===''?2:+a.strDays,strMin:[20,30,45,60].includes(+a.strMin)?+a.strMin:45,strMat:Array.isArray(a.strMat)?a.strMat.slice():[]};fzSheet();}
   else if(A==='fzSet'){UI.fz[b.dataset.k]=+b.dataset.v;fzSheet();}
   else if(A==='fzTog'){const m=UI.fz.strMat,v=b.dataset.v,i=m.indexOf(v);if(i>=0)m.splice(i,1);else m.push(v);fzSheet();}
-  else if(A==='fzSave'){const f=UI.fz,tab=UI.tab;closeSheet();S.draft=fixA(JSON.parse(JSON.stringify(S.answers)));S.draft.strDays=f.strDays;S.draft.strMin=f.strMin;S.draft.strMat=f.strMat.slice();if(f.strDays>0&&!S.draft.sameDay)S.draft.sameDay='si';UI.editing=true;generate();UI.tab=tab;render();toast('Fuerza actualizada desde esta semana');}
+  else if(A==='fzSave'){const f=UI.fz,tab=UI.tab;closeSheet();S.draft=fixA(JSON.parse(JSON.stringify(S.answers)));S.draft.strDays=f.strDays;S.draft.strMin=f.strMin;S.draft.strMat=f.strMat.slice();if(f.strDays>0&&!S.draft.sameDay)S.draft.sameDay='si';const fromSet=UI.view==='settings';UI.editing=true;generate();UI.tab=tab;if(fromSet)UI.view='settings';render();toast('Fuerza actualizada desde esta semana');}
   else if(A==='bkCopy'){const ok=await copyText(document.getElementById('bkOut').value);if(ok)toast('Copia copiada al portapapeles');else{const t=document.getElementById('bkOut');t.focus();t.select();toast('Selecciona el texto y cópialo');}}
   else if(A==='bkImport'){doImport(b);}
   else if(A==='bkFile'){const txt=JSON.stringify(persisted());let ok=false;
