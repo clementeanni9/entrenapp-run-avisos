@@ -306,7 +306,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='4.1',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='4.2',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},savedAt:S.savedAt||0});
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{}});
@@ -623,14 +623,14 @@ const SB={
   ['Rotación interna con banda','b','Codo pegado al cuerpo a 90°, banda anclada a un lado. Lleva la mano hacia el ombligo y vuelve despacio.','armU'],
   ['Curl de bíceps con banda','b','Pisa la banda con los dos pies. Codos fijos, sube y baja controlado.'],
   ['Curl con toalla','h','Pisa el centro de una toalla y tira de los extremos doblando los codos contra tu propia resistencia, 5 s cada repetición.']]},
- calfA:{k:'calf',v:[
-  ['Elevación de gemelo a una pierna','p','De pie sobre una pierna con la rodilla estirada. Sube lo más alto posible y baja en 3 s.'],
-  ['Elevación de gemelo en escalón con mancuerna','m','Punta del pie en un escalón y mancuerna en la mano. Baja el talón por debajo del escalón y sube.'],
-  ['Elevación de gemelo en máquina','g','Rodillas estiradas. Recorrido completo, arriba 1 s.']]},
- perA:{k:'tib',v:[
-  ['Eversión de tobillo con banda','b','Sentado, banda alrededor del borde externo del pie. Lleva el pie hacia fuera y arriba despacio.'],
-  ['Equilibrio a una pierna de puntillas','p','Sobre la parte delantera de un pie, talón arriba. Mantén sin que el tobillo se vaya hacia fuera.','solI'],
-  ['Caminar de puntillas','p','Talones bien arriba y pasos cortos, sin dejar que los tobillos se abran.','tibW']]},
+ calfA:{k:'uni',v:[
+  ['Cruce atrás con elevación de talón','p','Da un paso atrás cruzando la pierna por detrás de la de apoyo y, al subir, termina sobre la punta del pie de apoyo durante 1 s.','ctl'],
+  ['Caminata de granjero de puntillas','m','Una mancuerna o kettlebell en cada mano. Camina sobre la parte delantera de los pies, con los talones arriba y el tronco alto.','carryT'],
+  ['Caminata de granjero de puntillas con discos','g','Un disco o mancuerna pesada en cada mano. Camina sobre la parte delantera de los pies, talones arriba y tronco alto.','carryT']]},
+ perA:{k:'uni',v:[
+  ['Alcances en estrella a una pierna','p','Sobre una pierna, lleva el otro pie lo más lejos posible hacia delante, al lado y atrás, sin que el tobillo de apoyo se vaya hacia fuera.','ctl'],
+  ['Pase de kettlebell alrededor del cuerpo a una pierna','m','De pie sobre una pierna, pasa la kettlebell alrededor de la cintura de una mano a la otra sin perder el apoyo del pie.','uniT'],
+  ['Remo a una mano en apoyo unipodal con banda','b','De pie sobre la pierna contraria al brazo que tira. Rema sin que el tobillo de apoyo se mueva.','ctl']]},
  plyoA:{k:'plyo',v:[
   ['Skipping reactivo','p','Rodillas a la altura de la cadera y contactos cortos y activos con la parte delantera del pie.'],
   ['Saltos con rodillas al pecho','p','Salta y lleva las rodillas hacia el pecho. Aterriza suave y vuelve a saltar.'],
@@ -690,16 +690,14 @@ const SB={
   ['Fondos en banco','p','Manos en el borde de un banco. Baja doblando los codos hasta 90° y sube.'],
   ['Flexión diamante','p','Manos juntas bajo el pecho formando un rombo y codos pegados al cuerpo. Si cuesta, con rodillas apoyadas.'],
   ['Extensión de tríceps con banda','b','Banda anclada arriba. Codos fijos junto a la cabeza, estira los brazos hacia abajo.']]},
- sol:{k:'sol',v:[
-  ['Elevación de sóleo sentado con mancuernas','m','Sentado, mancuernas sobre las rodillas. Sube los talones con las rodillas flexionadas.'],
-  ['Elevación de sóleo en máquina','g','Sentado en la máquina, rodillas a 90°. Recorrido completo.'],
-  ['Elevación de sóleo a una pierna','p','De pie con la rodilla flexionada. Sube el talón sin estirar la rodilla.'],
-  ['Sóleo isométrico en la pared','p','Espalda en la pared, rodillas flexionadas y talones levantados. Mantén la posición.','solI']]},
- tib:{k:'tib',v:[
-  ['Elevación de tibial con mancuerna entre los pies','m','Sentado en un banco alto. Levanta la punta de los pies sujetando la mancuerna entre ellos.'],
-  ['Elevación de tibial contra la pared','p','Espalda en la pared y talones a un pie de distancia. Levanta las puntas de los pies y baja despacio.'],
-  ['Caminar sobre los talones','p','Puntas de los pies arriba y pasos cortos.','tibW'],
-  ['Elevación de tibial con banda','b','Sentado, banda anclada delante sobre el empeine. Lleva la punta del pie hacia ti.']]},
+ sol:{k:'main',v:[
+  ['Sentadilla con elevación de talones','p','Al subir de la sentadilla, termina sobre la punta de los pies durante 1 s y baja controlado.'],
+  ['Sentadilla goblet con elevación de talones','m','Kettlebell pegada al pecho. Al subir, termina sobre la punta de los pies durante 1 s.'],
+  ['Split squat isométrico con talón delantero elevado','p','Quédate abajo en posición de split squat con el talón de la pierna de delante levantado. Mantén sin que la rodilla se vaya hacia dentro.','solI']]},
+ tib:{k:'uni',v:[
+  ['A-skip','p','Skipping marcado: la rodilla sube con la punta del pie hacia arriba y el pie apoya activo debajo de la cadera.','tibW'],
+  ['Step-up con rodilla arriba y punta del pie arriba','m','Sube al cajón y lleva la otra rodilla arriba con la punta del pie hacia arriba. Mantén 1 s y baja despacio.'],
+  ['Zancada atrás con rodilla al frente','p','Desde la zancada atrás, vuelve llevando la rodilla de atrás arriba con la punta del pie hacia arriba.']]},
  plyoB:{k:'plyo',v:[
   ['Pogo jumps','p','Saltos cortos y rápidos sobre la parte delantera del pie, con las rodillas casi estiradas. Toca el suelo lo menos posible.'],
   ['Saltos laterales a una pierna','p','Salta de lado a lado de una línea sobre una pierna. Aterriza suave y estable.','plyoU'],
@@ -713,7 +711,7 @@ const SREP={main:['10','6','5, explosivo','5, ligero'],uni:['10 por pierna','6 p
  nord:['4, bajada lenta','5, bajada lenta','5','3'],coreR:['8 por lado','10 por lado','10 por lado','6 por lado'],coreN:['8','10','10','6'],
  calf:['12, 3 s bajando','8, con carga','8, con carga','8, ligero'],sol:['15, 3 s bajando','10, con carga','10, con carga','10, ligero'],solI:['30 s','45 s','45 s','30 s'],
  tib:['15','15','12','12'],tibW:['20 m','20 m','20 m','15 m'],plyo:['8','10','6, máxima reactividad','5'],plyoU:['8 por pierna','10 por pierna','6 por pierna, máxima reactividad','5 por pierna'],plyoT:['30 s','40 s','30 s, rápido','20 s'],
- arm:['12','10','10','10, ligero'],armU:['12 por lado','12 por lado','12 por lado','10 por lado'],
+ arm:['12','10','10','10, ligero'],carryT:['20 m','30 m','30 m','20 m'],ctl:['8 por pierna','8 por pierna','8 por pierna','6 por pierna'],uniT:['5 vueltas por pierna','6 vueltas por pierna','6 vueltas por pierna','4 vueltas por pierna'],armU:['12 por lado','12 por lado','12 por lado','10 por lado'],
  mobN:['8 lentas','8 lentas','8 lentas','6 lentas'],mobS:['6 por lado','6 por lado','6 por lado','5 por lado'],
  aR:['6 por lado','8 por lado','8 por lado','6 por lado'],aN:['8','10','10','8'],aT:['30 s','40 s','40 s','30 s'],aS:['20 s por lado','30 s por lado','30 s por lado','20 s por lado']};
 const SPI={base:0,dev:1,spec:2,taper:3};
