@@ -306,7 +306,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='3.8',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='3.9',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},savedAt:S.savedAt||0});
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{}});
@@ -718,9 +718,9 @@ const SREP={main:['10','6','5, explosivo','5, ligero'],uni:['10 por pierna','6 p
  aR:['6 por lado','8 por lado','8 por lado','6 por lado'],aN:['8','10','10','8'],aT:['30 s','40 s','40 s','30 s'],aS:['20 s por lado','30 s por lado','30 s por lado','20 s por lado']};
 const SPI={base:0,dev:1,spec:2,taper:3};
 const SDAY={
- A:{t:'Fuerza A',mov:['movA'],act:['actA'],c1:['kneeA','pushH','pullV','hamA'],c2:['flexHip','trunkA','hamA'],ft:['plyoA','calfA','perA'],ftN:['calfA','perA','perA'],arm:['armA','armA']},
- B:{t:'Fuerza B',mov:['movB'],act:['actB'],c1:['squatB','pullH','hinge','hipExt'],c2:['uniB','shoulderB','trunkB','hipExt'],ft:['plyoB','sol','tib'],ftN:['sol','tib','calfA'],arm:['armB','armB']},
- C:{t:'Fuerza completa',mov:['movA','movB'],act:['actA','actB'],c1:['squatB','pushH','hinge','pullV'],c2:['kneeA','shoulderB','trunkA','uniB','trunkB'],ft:['plyoB','calfA','tib'],ftN:['calfA','sol','tib'],arm:['armA','armB']}};
+ A:{t:'Fuerza A',mov:['movA'],act:['actA'],c1:['kneeA','pushH','pullV','hamA'],c2:['flexHip','trunkA','hamA'],ply:'plyoA',ft:['calfA','perA'],arm:['armA','armA']},
+ B:{t:'Fuerza B',mov:['movB'],act:['actB'],c1:['squatB','pullH','hinge','hipExt'],c2:['uniB','shoulderB','trunkB','hipExt'],ply:'plyoB',ft:['sol','tib'],arm:['armB','armB']},
+ C:{t:'Fuerza completa',mov:['movA','movB'],act:['actA','actB'],c1:['squatB','pushH','hinge','pullV'],c2:['kneeA','shoulderB','trunkA','uniB','trunkB'],ply:'plyoB',ft:['calfA','tib'],arm:['armA','armB']}};
 // Por duración: ejercicios de movilidad, activación (y vueltas), C1, C2, pies, brazos; vueltas de C1 y C2
 const STIER={20:{mov:2,act:2,ra:1,c1:3,c2:1,ft:2,arm:1,r1:2,r2:2},30:{mov:3,act:2,ra:2,c1:3,c2:2,ft:2,arm:1,r1:3,r2:2},45:{mov:4,act:3,ra:2,c1:3,c2:3,ft:3,arm:1,r1:3,r2:3},60:{mov:5,act:3,ra:2,c1:4,c2:3,ft:3,arm:2,r1:3,r2:3}};
 function strMats(a){let m=Array.isArray(a&&a.strMat)?a.strMat.filter(x=>'gmpb'.includes(x)):[];if(!m.length)m=['g'];
@@ -744,14 +744,15 @@ function strS(id,day,k,ph,plyoOK,afterQ,a,sv){
   const circ=[];
   circ.push({name:'Movilidad',items:rep(D.mov,T.mov).map(q=>it(q,0))});
   circ.push({name:'Activación',items:rep(D.act,T.act).map(q=>it(q,T.ra))});
+  if(plyoOK)circ.push({name:'Fuerza · Saltos',items:rep([D.ply],dur>=60?2:1).map(q=>it(q,2))});
   const used=new Set(),c1=D.c1.slice(0,T.c1);c1.forEach(q=>used.add(q));
   const r1=taper?2:p==='dev'?Math.min(T.r1+1,4):T.r1,r2=taper?2:T.r2;
-  circ.push({name:'Fuerza · Circuito 1',items:c1.map(q=>it(q,r1))});
+  const c1i=c1.map(q=>it(q,r1));c1i.push(it(D.ft[0],r1));
+  circ.push({name:'Fuerza · Circuito 1',items:c1i});
   const c2=D.c2.filter(q=>!used.has(q)).slice(0,T.c2),c2i=c2.map(q=>it(q,r2));
   if(dur===20)c2i.push(it(D.arm[0],r2));
+  c2i.push(it(D.ft[1],r2));
   circ.push({name:'Fuerza · Circuito 2',items:c2i});
-  const ft=(plyoOK?D.ft:D.ftN).slice(0,T.ft);
-  circ.push({name:plyoOK?'Fuerza · Pies, tobillos y saltos':'Fuerza · Pies y tobillos',items:ft.map(q=>it(q,taper?2:dur>=60?3:2))});
   if(dur>20)circ.push({name:'Fuerza · Brazos',items:D.arm.slice(0,T.arm).map(q=>it(q,taper?2:dur>=45?3:2))});
   const rest=p==='dev'?'90-120 s':'60-90 s';
   return mk(id,day,'strength',{title:D.t,km:0,min:dur,circ,rpeExp:5,str:ty,warm:'',cool:'',
