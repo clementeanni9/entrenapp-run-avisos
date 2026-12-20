@@ -306,7 +306,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='3.5',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='3.6',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},savedAt:S.savedAt||0});
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{}});
@@ -1440,6 +1440,7 @@ function sessionHTML(s,W,P){
   if(S.answers.surface==='cinta'&&RUNT.has(s.type)&&s.type!=='race')note+=(note?' ':'')+'En cinta, pon un 1 % de inclinación.';
   if(S.answers.surface==='tierra'&&(s.type==='quality'||s.type==='test'))note+=(note?' ':'')+'En tierra el ritmo sale algo más lento: guíate más por el pulso y el RPE.';
   if(note)h+=`<div class="note">${esc(note)}</div>`;
+  if(s.type==='strength')h+=`<button class="link" style="margin-top:8px" data-a="fzOpen">Ajustes de fuerza: duración, material y días</button>`;
   if(UI.lf&&UI.lf.id===s.id)h+=logFormHTML(s,W,P);
   else if(done){
     const k=lkm(s,l),m=lmin(s,l),run=RUNT.has(s.type),pc=run&&k>0&&m>0?(l.pace?+l.pace:m*60/k):null;
@@ -1517,7 +1518,7 @@ function headerHTML(){
 }
 function actionsHTML(){
   const ar=UI.armed.reset;
-  return `<div class="actions"><button class="btn sec" data-a="jInbox">Tengo una invitación</button><button class="btn sec" data-a="edit">Editar respuestas</button><div class="row"><button class="btn sec" data-a="copy">Copiar plan</button><button class="btn sec" data-a="backup">Exportar progreso</button></div><button class="btn ${ar?'armed':'danger'}" data-a="reset">${ar?'Pulsa otra vez para borrar':'Empezar de nuevo'}</button></div>
+  return `<div class="actions"><button class="btn sec" data-a="jInbox">Tengo una invitación</button><button class="btn sec" data-a="fzOpen">Ajustes de fuerza</button><button class="btn sec" data-a="edit">Editar respuestas</button><div class="row"><button class="btn sec" data-a="copy">Copiar plan</button><button class="btn sec" data-a="backup">Exportar progreso</button></div><button class="btn ${ar?'armed':'danger'}" data-a="reset">${ar?'Pulsa otra vez para borrar':'Empezar de nuevo'}</button></div>
   <div class="foot" id="sync" role="status">${syncText()}</div>
   <div class="foot">Este plan es orientativo y no sustituye una valoración médica o profesional.</div>`;
 }
@@ -1691,6 +1692,13 @@ function render(keep){
 /* ========= Hojas y avisos ========= */
 function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200);}
 function sheet(html){document.getElementById('layer').innerHTML=`<div class="ovl" data-a="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;}
+function fzSheet(){const f=UI.fz,o=(k,opts)=>`<div class="seg" role="radiogroup" style="margin-bottom:14px">`+opts.map(([v,l])=>`<button type="button" role="radio" aria-checked="${String(f[k])===String(v)}" class="${String(f[k])===String(v)?'on':''}" data-a="fzSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')+'</div>';
+  const M=[['g','Gimnasio'],['m','Mancuernas o kettlebell'],['b','Bandas largas o TRX'],['p','Solo peso corporal']];
+  sheet(`<h3 style="font-size:20px">Ajustes de fuerza</h3><p class="small">Se aplican desde esta semana. Tu registro y el resto de respuestas no cambian.</p>
+  <span class="flabel">Días de fuerza por semana</span>${o('strDays',[[0,'0'],[1,'1'],[2,'2'],[3,'3']])}
+  ${+f.strDays>0?`<span class="flabel">Duración de cada sesión</span>${o('strMin',[[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']])}
+  <span class="flabel">Material que tienes</span><div class="chips" style="margin-bottom:6px">${M.map(([v,l])=>`<button type="button" class="chip${f.strMat.includes(v)?' on':''}" aria-pressed="${f.strMat.includes(v)}" data-a="fzTog" data-v="${v}">${l}</button>`).join('')}</div><p class="small">Puedes marcar varios. Si no marcas nada, se asume gimnasio.</p>`:''}
+  <button class="btn" style="margin-top:12px" data-a="fzSave">Guardar y recalcular</button><button class="btn sec" style="margin-top:8px" data-a="closeSheet">Cancelar</button>`);}
 function closeSheet(){document.getElementById('layer').innerHTML='';}
 async function copyText(t){
   try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(t);return true;}}catch(e){}
@@ -1902,6 +1910,10 @@ document.addEventListener('click',async e=>{
   else if(A==='copy'){const t=planText();const ok=await copyText(t);if(ok)toast('Plan copiado al portapapeles');else sheet(`<h3>Copiar plan</h3><p class="small">Tu navegador no permite copiar directamente. Mantén pulsado el texto, selecciona todo y copia.</p><textarea readonly style="min-height:50vh">${esc(t)}</textarea><button class="btn sec" style="margin-top:10px" data-a="closeSheet">Cerrar</button>`);}
   else if(A==='backup')backupSheet();
   else if(A==='closeSheet')closeSheet();
+  else if(A==='fzOpen'){const a=S.answers||{};UI.fz={strDays:a.strDays==null||a.strDays===''?2:+a.strDays,strMin:[20,30,45,60].includes(+a.strMin)?+a.strMin:45,strMat:Array.isArray(a.strMat)?a.strMat.slice():[]};fzSheet();}
+  else if(A==='fzSet'){UI.fz[b.dataset.k]=+b.dataset.v;fzSheet();}
+  else if(A==='fzTog'){const m=UI.fz.strMat,v=b.dataset.v,i=m.indexOf(v);if(i>=0)m.splice(i,1);else m.push(v);fzSheet();}
+  else if(A==='fzSave'){const f=UI.fz,tab=UI.tab;closeSheet();S.draft=fixA(JSON.parse(JSON.stringify(S.answers)));S.draft.strDays=f.strDays;S.draft.strMin=f.strMin;S.draft.strMat=f.strMat.slice();if(f.strDays>0&&!S.draft.sameDay)S.draft.sameDay='si';UI.editing=true;generate();UI.tab=tab;render();toast('Fuerza actualizada desde esta semana');}
   else if(A==='bkCopy'){const ok=await copyText(document.getElementById('bkOut').value);if(ok)toast('Copia copiada al portapapeles');else{const t=document.getElementById('bkOut');t.focus();t.select();toast('Selecciona el texto y cópialo');}}
   else if(A==='bkImport'){doImport(b);}
   else if(A==='bkFile'){const txt=JSON.stringify(persisted());let ok=false;
