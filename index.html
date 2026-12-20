@@ -306,7 +306,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='3.6',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='3.7',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},savedAt:S.savedAt||0});
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{}});
@@ -581,7 +581,7 @@ const SB={
   ['Landmine press a un brazo','g','Barra anclada en una esquina. Empuja en diagonal hacia arriba y adelante soltando el aire, sin arquear la espalda.'],
   ['Press de hombro medio arrodillado','m','Rodilla del lado que empuja en el suelo. Aprieta el glúteo de ese lado y empuja la mancuerna hacia el techo.'],
   ['Pike push-up','p','Cadera alta, formando una V invertida. Baja la cabeza entre las manos y empuja.','up'],
-  ['Flexión declinada con pies en una silla','p','Pies sobre una silla y manos en el suelo. Cuerpo en bloque, baja la cabeza por delante de las manos.','up'],
+  ['Flexión declinada con pies en una silla','h','Pies sobre una silla y manos en el suelo. Cuerpo en bloque, baja la cabeza por delante de las manos.','up'],
   ['Press diagonal con banda','b','Banda anclada abajo y detrás. Empuja desde la cadera hacia arriba cruzando el cuerpo en diagonal.']]},
  coreAnt:{k:'coreR',v:[
   ['Plancha sobre fitball con círculos','g','Antebrazos sobre la pelota y cuerpo recto. Dibuja círculos pequeños sin que se mueva la cadera.','coreN'],
@@ -601,13 +601,13 @@ const SB={
   ['Curl de bíceps con mancuernas alterno','m','Gira la palma hacia arriba mientras subes. Baja despacio.'],
   ['Curl de bíceps con banda','b','Pisa la banda con los dos pies. Codos fijos, sube y baja controlado.'],
   ['Curl de bíceps en TRX','b','Inclínate hacia atrás sujetando las asas con las palmas arriba y lleva las manos a la frente doblando los codos.'],
-  ['Curl con toalla','p','Pisa el centro de una toalla y tira de los extremos doblando los codos contra tu propia resistencia, 5 s cada repetición.']]},
+  ['Curl con toalla','h','Pisa el centro de una toalla y tira de los extremos doblando los codos contra tu propia resistencia, 5 s cada repetición.']]},
  hinge:{k:'main',heavy:1,v:[
   ['Peso muerto rumano con barra','g','Rodillas un poco flexionadas. Lleva la cadera atrás con la barra pegada a las piernas y sube apretando los glúteos.'],
   ['Peso muerto con barra hexagonal','g','Dentro de la barra, espalda neutra. Empuja el suelo con las piernas y termina con la cadera extendida.'],
   ['Peso muerto rumano con mancuernas','m','Mancuernas pegadas a los muslos. Cadera atrás hasta notar tensión detrás de las piernas y sube soltando el aire.'],
   ['Swing con kettlebell','m','Lleva la kettlebell entre las piernas y lánzala con un golpe de cadera. Los brazos solo acompañan.'],
-  ['Buenos días con mochila','p','Mochila cargada abrazada al pecho. Rodillas un poco flexionadas, lleva la cadera atrás y sube apretando glúteos.'],
+  ['Buenos días con mochila','h','Mochila cargada abrazada al pecho. Rodillas un poco flexionadas, lleva la cadera atrás y sube apretando glúteos.'],
   ['Peso muerto a una pierna con alcance cruzado','p','Sobre una pierna, lleva la mano contraria hacia el pie de apoyo y vuelve apretando el glúteo.','uni'],
   ['Pull-through con banda','b','Banda anclada detrás y abajo, pasando entre las piernas. Cadera atrás y extiende empujando con la cadera.'],
   ['Bisagra a una pierna','p','Sobre una pierna, lleva el tronco adelante y la otra pierna atrás en línea. Vuelve apretando el glúteo de apoyo.','uni']]},
@@ -616,27 +616,27 @@ const SB={
   ['Step-up al cajón con mancuernas','m','Pie entero sobre el cajón. Sube empujando con esa pierna y baja despacio.'],
   ['Peso muerto rumano a una pierna con kettlebell','m','Kettlebell en la mano contraria a la pierna de apoyo. Cadera atrás y pierna libre estirada hacia atrás.'],
   ['Puente de glúteo a una pierna','p','Una pierna doblada y la otra estirada al aire. Sube la cadera sin que se incline hacia un lado.'],
-  ['Step-up a una silla','p','Pie entero sobre una silla firme. Sube empujando con esa pierna y baja despacio.'],
+  ['Step-up a una silla','h','Pie entero sobre una silla firme. Sube empujando con esa pierna y baja despacio.'],
   ['Curl femoral en TRX','b','Talones en las asas y cadera arriba. Lleva los talones hacia los glúteos sin bajar la cadera.','main']]},
  hipExt:{k:'main',v:[
   ['Hip thrust con barra','g','Parte alta de la espalda en un banco y barra sobre la cadera. Sube hasta alinear tronco y muslos con el mentón recogido.'],
   ['Hip thrust con mancuerna','m','Espalda alta en un banco o sofá y mancuerna sobre la cadera. Mantén 2 s arriba.'],
   ['Curl nórdico','p','De rodillas, con los talones sujetos. Baja lo más lento que puedas con el cuerpo recto y ayúdate con las manos para volver.','nord'],
-  ['Hip thrust con la espalda en el sofá','p','Espalda alta en el borde del sofá. Sube la cadera hasta alinear tronco y muslos y mantén 2 s.'],
-  ['Puente con pies en una silla','p','Talones sobre una silla. Sube la cadera soltando el aire y baja despacio.'],
+  ['Hip thrust con la espalda en el sofá','h','Espalda alta en el borde del sofá. Sube la cadera hasta alinear tronco y muslos y mantén 2 s.'],
+  ['Puente con pies en una silla','h','Talones sobre una silla. Sube la cadera soltando el aire y baja despacio.'],
   ['Puente con talones en TRX','b','Talones en las asas. Sube la cadera y mantén 2 s arriba sin que se balanceen las asas.']]},
  pullH:{k:'up',v:[
   ['Remo con barra','g','Tronco inclinado y espalda neutra. Lleva la barra al ombligo juntando las escápulas.'],
   ['Remo en polea baja','g','Espalda recta. Tira hacia el abdomen llevando los codos atrás y vuelve estirando los brazos despacio.'],
   ['Remo a una mano con mancuerna','m','Mano y rodilla apoyadas en un banco. Tira del codo hacia la cadera.','upU'],
-  ['Remo invertido bajo una mesa','p','Tumbado bajo una mesa firme, agarra el borde y sube el pecho con el cuerpo recto.'],
-  ['Remo con toalla en el marco de una puerta','p','Pasa una toalla por el pomo o el marco, inclínate hacia atrás y tira juntando las escápulas.'],
+  ['Remo invertido bajo una mesa','h','Tumbado bajo una mesa firme, agarra el borde y sube el pecho con el cuerpo recto.'],
+  ['Remo con toalla en el marco de una puerta','h','Pasa una toalla por el pomo o el marco, inclínate hacia atrás y tira juntando las escápulas.'],
   ['Remo en TRX','b','Inclínate hacia atrás con el cuerpo recto y sube el pecho hacia las asas juntando las escápulas.']]},
  pullV:{k:'up',v:[
   ['Jalón al pecho','g','Tira de la barra hacia la parte alta del pecho llevando los codos abajo y atrás.'],
   ['Dominadas (con ayuda si hace falta)','g','Usa una banda o la máquina asistida si no llegas a las repeticiones. Sube el pecho hacia la barra.'],
   ['Pullover con mancuerna','m','Tumbado en un banco, baja la mancuerna detrás de la cabeza con los codos algo flexionados, sin arquear la espalda.'],
-  ['Dominada negativa en barra del parque','p','Sube con ayuda de un salto y baja lo más lento que puedas, unos 4 s.'],
+  ['Dominada negativa en barra del parque','h','Sube con ayuda de un salto y baja lo más lento que puedas, unos 4 s.'],
   ['Jalón con banda de rodillas','b','Banda anclada arriba. Tira hacia el pecho bajando los codos hacia las costillas.']]},
  spiralOpen:{k:'coreR',v:[
   ['Leñador en polea de bajo a alto','g','Polea baja. Lleva las manos desde fuera de la rodilla hasta por encima del hombro contrario, abriendo el pecho.'],
@@ -704,11 +704,11 @@ const SPOST={open:[['Extensión sobre fitball','2 min 30 s','Apoya la mitad de l
  close:[['Postura del niño','2 min 30 s','Glúteos hacia los talones y brazos lejos. Nota cómo se abre la espalda. Respira por la nariz, lento.'],
   ['Piernas en la pared','2 min 30 s','Glúteos cerca de la pared y rodillas levemente flexionadas. Deja que el peso de las piernas caiga sobre la pared. Respira por la nariz, lento.']]};
 function strMats(a){let m=Array.isArray(a&&a.strMat)?a.strMat.filter(x=>'gmpb'.includes(x)):[];if(!m.length)m=['g'];
-  const s=new Set(['p']);m.forEach(x=>{s.add(x);if(x==='g'){s.add('m');s.add('b');}});return s;}
+  const s=new Set(['p']);m.forEach(x=>{s.add(x);if(x==='g'){s.add('m');s.add('b');}});if(!s.has('g'))s.add('h');return s;}
 function strPick(pat,mats,sv,avoid){
   const P=SB[pat];let pool=P.v.filter(x=>mats.has(x[1]));
   if(P.heavy&&(mats.has('g')||mats.has('m'))){const l=pool.filter(x=>x[1]==='g'||x[1]==='m');if(l.length)pool=l;}
-  if(!pool.length)pool=P.v.filter(x=>x[1]==='p');if(!pool.length)pool=P.v;
+  if(!pool.length)pool=P.v.filter(x=>x[1]==='p'||x[1]==='h');if(!pool.length)pool=P.v;
   let i=sv[pat]||0,x=pool[i%pool.length];
   if(avoid&&avoid.has(x[0])&&pool.length>1){i++;x=pool[i%pool.length];}
   sv[pat]=i+1;if(avoid)avoid.add(x[0]);return {x,k:x[3]||P.k};
