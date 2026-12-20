@@ -1,6 +1,6 @@
 // EntrenApp Run - service worker
 // Subí este número cada vez que cambies los íconos o el manifest.
-const CACHE = 'entrenapp-run-avisos-v1';
+const CACHE = 'entrenapp-run-avisos-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
   // sin conexión, la copia guardada.
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then(res => {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put('./index.html', copy));
