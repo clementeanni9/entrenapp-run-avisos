@@ -1,6 +1,6 @@
 // EntrenApp Run - service worker
 // Subí este número cada vez que cambies los íconos o el manifest.
-const CACHE = 'entrenapp-run-avisos-v13';
+const CACHE = 'entrenapp-run-avisos-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +19,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k.startsWith(CACHE.replace(/v\d+$/, 'v'))).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

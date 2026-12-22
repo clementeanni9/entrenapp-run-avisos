@@ -321,7 +321,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='5.3',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='5.4',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},savedAt:S.savedAt||0});
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{}});
@@ -2650,7 +2650,7 @@ async function jAction(A,b,id){
 }
 /* ========= Inicio ========= */
 {try{const raw=localStorage.getItem(KEY2)||localStorage.getItem(KEY),pv=localStorage.getItem(KAPPV);
-  if(raw&&pv!==APPV){localStorage.setItem(KPREV,JSON.stringify({at:Date.now(),from:pv||'anterior',data:raw}));UI.updated=true;}
+  if(raw&&pv!==APPV){localStorage.setItem(KPREV,JSON.stringify({at:Date.now(),from:pv||'anterior',data:raw}));UI.updated=true;UI.oldV=parseFloat(pv)||0;}
   localStorage.setItem(KAPPV,APPV);}catch(e){}}
 {const d=load();if(d)adopt(d);}
 if(S.answers&&S.plan){UI.view='plan';UI.open=new Set([openWk()]);}
@@ -2661,7 +2661,7 @@ jFromHash();
 render();
 if(UI.inv)setTimeout(jRecvSheet,150);
 addEventListener('hashchange',()=>{if(jFromHash())jRecvSheet();});
-if(UI.updated&&S.answers)setTimeout(()=>toast('App actualizada: puedes agregar la ubicación a tus imágenes para compartir.'),400);
+if(UI.updated&&S.answers)setTimeout(()=>toast(UI.oldV<5?'App actualizada: fuerza nueva, cierre de carrera, avisos e imágenes para compartir. Tu registro sigue igual.':'App actualizada.'),400);
 initRemote();
 </script>
 <script>
