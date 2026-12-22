@@ -308,7 +308,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='4.4',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='4.5',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},savedAt:S.savedAt||0});
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{}});
@@ -2011,7 +2011,8 @@ function b64d(t){t=String(t).replace(/-/g,'+').replace(/_/g,'/');while(t.length%
 function invParse(txt){const m=/junt=([A-Za-z0-9_\-]+)/.exec(String(txt||''))||/^\s*([A-Za-z0-9_\-]{20,})\s*$/.exec(String(txt||''));if(!m)return null;
   try{const o=b64d(m[1]);if(!o||o.v!==1||!/^\d{4}-\d{2}-\d{2}$/.test(o.d))return null;return o;}catch(e){return null;}}
 function invOf(s,W,P,h,l){const z=(s.zones||[]).map(x=>({z:x.z,n:x.n,p:x.pace}));
-  return {v:1,n:S.answers.name||'',d:iso(sDate(W,s)),h:h||'',l:l||'',t:s.type,ti:s.title,km:s.km||0,min:s.min||0,m:(s.main||[]).slice(0,5),e:P.pace.easy,z};}
+  const wk=W.sessions.filter(x=>!x.optional&&RUNT.has(x.type)&&x.type!=='race'&&!(S.log[x.id]&&(S.log[x.id].st==='done'||S.log[x.id].st==='skip'))).map(x=>({d:iso(sDate(W,x)),t:x.type,ti:x.title,km:x.km||0,min:x.min||0,m:(x.main||[]).slice(0,3),z:(x.zones||[]).map(y=>({z:y.z,n:y.n,p:y.pace}))}));
+  return {v:1,n:S.answers.name||'',d:iso(sDate(W,s)),h:h||'',l:l||'',t:s.type,ti:s.title,km:s.km||0,min:s.min||0,m:(s.main||[]).slice(0,5),e:P.pace.easy,z,wk};}
 function invURL(o){return location.origin+location.pathname+'#junt='+b64e(o);}
 const fullD=d=>DAYS[(d.getDay()+6)%7].toLowerCase()+' '+fmtD(d);
 const whenTxt=o=>fullD(parseISO(o.d))+(o.h?' a las '+o.h:'')+(o.l?' en '+o.l:'');
@@ -2021,7 +2022,7 @@ function jntOf(W,s){return S.jnt&&RUNT.has(s.type)?S.jnt[iso(sDate(W,s))]:null;}
 function jInvSheet(){
   const s=findS(UI.jn.id),W=weekOfS(s),d=sDate(W,s);
   let h=`<h3 style="font-size:20px">Correr con alguien</h3><p class="small">${esc(s.title)} · ${fullD(d)}${s.km?' · '+nf(s.km,1)+' km':''}</p>
-  <p class="small" style="margin-top:8px">Le mandas un enlace. Al abrirlo, su app compara su sesión de ese día con la tuya y les propone cómo correr juntos sin romper el plan de ninguno.</p>
+  <p class="small" style="margin-top:8px">Le mandas un enlace. Al abrirlo, su app compara sus dos semanas: si tienen el mismo tipo de sesión en días distintos, les propone mover un día para correrla juntos.</p>
   <div class="field" style="margin-top:14px"><label for="jnh">Hora (opcional)</label><input class="inp" id="jnh" type="time" value="${esc(UI.jn.h)}" data-jn="h"></div>
   <div class="field"><label for="jnl">Lugar (opcional)</label><input class="inp" id="jnl" type="text" maxlength="60" placeholder="Ej.: Retiro, puerta de Alcalá" value="${esc(UI.jn.l)}" data-jn="l"></div>
   <button class="btn" data-a="jSend">Enviar invitación</button><button class="btn sec" style="margin-top:10px" data-a="closeSheet">Cancelar</button>`;
@@ -2044,8 +2045,8 @@ function jCombine(o,s,P){
   }else if(mH!==oH){
     const q=mH?'tú':n;
     out.push('Calentamiento y vuelta a la calma juntos, a ritmo suave.');
-    out.push(`En la parte principal, ${q==='tú'?'tú haces tus series':esc(n)+' hace sus series'} y el otro rueda suave por el mismo circuito (pista o un bucle de 1-2 km) para no separaros.`);
-    out.push(`${q==='tú'?esc(n):'Tú'} no sigue el ritmo de las series: su día es suave y tiene que seguir siéndolo.`);
+    out.push(`En la parte principal, ${q==='tú'?'tú haces tus series':esc(n)+' hace sus series'} y el otro rueda suave por el mismo circuito (pista o un bucle de 1-2 km) para no separarse.`);
+    out.push(q==='tú'?`${esc(n)} no sigue el ritmo de tus series: su día es suave y tiene que seguir siéndolo.`:'Tú no sigues el ritmo de sus series: tu día es suave y tiene que seguir siéndolo.');
   }else{
     out.push('Calentamiento juntos. Cada uno hace sus series a su ritmo, en el mismo circuito.');
     const mz=(s.zones||[]).find(z=>z.z!=='easy'),oz=mz&&(o.z||[]).find(z=>z.z===mz.z);
@@ -2071,6 +2072,41 @@ function jMoveOpts(W,d){
   return out.sort((a,b)=>a.r-b.r).slice(0,3);
 }
 
+/* Semana: coincidencias por tipo de sesión aunque caigan en días distintos */
+const jCls=t=>t==='quality'||t==='test'?'q':t==='long'?'l':'';
+const jClsN={q:'calidad',l:'tirada larga'};
+const monOf=d=>addD(d,-((d.getDay()+6)%7));
+function jDone(s){const L=S.log[s.id];return !!(L&&(L.st==='done'||L.st==='skip'));}
+/* ¿Qué pasa si muevo mi sesión s al día d (0-6) de su semana W? */
+function jMoveCheck(W,s,d){
+  const t=today0(),oth=W.sessions.filter(x=>x!==s&&!x.optional),hard=x=>HARD.has(x.type)||x.type==='long';
+  if(dDate(W.n,d)<t)return {ok:false,c:'red',why:'Ese día ya pasó'};
+  const same=oth.find(x=>RUNT.has(x.type)&&x.type!=='extra'&&dayOf(x)===d);
+  if(same&&hard(same))return {ok:false,c:'red',why:'Ese día ya tienes '+same.title.toLowerCase()};
+  if(hard(s)&&oth.some(x=>hard(x)&&(dayOf(x)===d-1||dayOf(x)===d+1)))return {ok:true,c:'orange',why:'Quedaría pegado a otro día exigente'};
+  if(same){if(hard(s)&&oth.some(x=>x!==same&&hard(x)&&(dayOf(x)===d-1||dayOf(x)===d+1)))return {ok:true,c:'orange',why:'Quedaría pegado a otro día exigente'};
+    return {ok:true,c:'green',why:'Se intercambia con tu '+same.title.toLowerCase()+', que pasa al '+DAYS[dayOf(s)].toLowerCase(),swap:same};}
+  return {ok:true,c:'green',why:'Buen cambio: tu semana queda equilibrada'};
+}
+function jMySess(cls,dt){const m0=monOf(dt),m1=addD(m0,7),t=today0();
+  return allSessions().filter(x=>x.d>=m0&&x.d<m1&&x.d>=t&&!x.s.optional&&jCls(x.s.type)===cls&&!jDone(x.s));}
+function jWeekHTML(o){
+  if(!o.wk||!o.wk.length||!S.plan)return '';
+  const n=esc(o.n||'tu compañero'),rows=[],seen=new Set(),t=today0();
+  o.wk.forEach(x=>{const cls=jCls(x.t);if(!cls)return;const xd=parseISO(x.d);if(xd<t)return;
+    jMySess(cls,xd).forEach(m=>{const k=x.d+'|'+m.s.id;if(seen.has(k))return;seen.add(k);
+      const md=iso(m.d),dx=DAYS[(xd.getDay()+6)%7].toLowerCase(),dm=DAYS[(m.d.getDay()+6)%7].toLowerCase();
+      if(md===x.d){if(x.d!==o.d)rows.push(`<div class="card" style="margin-top:10px"><b>Ya coinciden el ${dx}</b><p class="small">Tú: ${esc(m.s.title)} · ${n}: ${esc(x.ti)}</p><button class="btn sec" style="margin-top:8px" data-a="jSee" data-v="${x.d}">Ver cómo correrla juntos</button></div>`);return;}
+      const ck=jMoveCheck(m.W,m.s,(xd.getDay()+6)%7);
+      rows.push(`<div class="card" style="margin-top:10px"><b>Los dos tienen ${jClsN[cls]}</b><p class="small">Tú: ${esc(m.s.title)} el ${dm} · ${n}: ${esc(x.ti)} el ${dx}</p>
+      ${ck.ok?`<button class="opt" style="margin-top:8px" data-a="jMoveTo" data-id="${m.s.id}" data-v="${x.d}"><span>Muevo mi sesión al ${dx}<br><small style="color:var(--${ck.c});font-weight:500">${esc(ck.why)}</small></span></button>`:`<p class="small" style="margin-top:6px;color:var(--${ck.c})">Mover la tuya al ${dx}: no conviene (${esc(ck.why.toLowerCase())}).</p>`}
+      <button class="opt" style="margin-top:8px" data-a="jAsk" data-id="${m.s.id}" data-v="${x.d}"><span>Le pido a ${n} que mueva la suya al ${dm}<br><small style="font-weight:500;color:var(--t2)">Le mandas un enlace y su app revisa si le conviene</small></span></button></div>`);
+    });});
+  if(!rows.length)return '';
+  return `<h3 style="margin-top:18px">Coincidencias en la semana</h3>`+rows.join('');
+}
+function jSubInv(o,x){const same=x.d===o.d;return Object.assign({},o,{d:x.d,t:x.t,ti:x.ti,km:x.km,min:x.min,m:x.m||[],z:x.z||[],mv:null,h:same?o.h:'',l:same?o.l:''});}
+function jWkAt(o,dt,cls){const L=(o.wk||[]).filter(y=>y.d===dt);return L.find(y=>jCls(y.t)===cls)||L.find(y=>jCls(y.t))||L[0];}
 function oSesHTML(o){return `<div class="card" style="margin-top:12px"><div class="small">Sesión de ${esc(o.n||'tu compañero')}</div><h3 style="margin-top:4px">${esc(o.ti)}</h3><div class="small">${o.km?nf(o.km,1)+' km · ':''}${o.min} min${o.e?' · suave a '+pr(o.e):''}</div>${o.m&&o.m.length?`<ul style="margin:8px 0 0 18px">${o.m.map(x=>`<li class="small">${esc(x)}</li>`).join('')}</ul>`:''}</div>`;}
 
 /* Hoja del que recibe */
@@ -2088,6 +2124,11 @@ function jRecvSheet(){
   if(w<1||w>NW){h+=`<div class="alert" style="--c:var(--blue);margin-top:12px"><b>Fuera de tu plan</b><p>Ese día queda fuera de las fechas de tu plan. Salgan a tu ritmo suave (${pr(profile(S.answers).pace.easy)}).</p></div>
     <button class="btn" data-a="jIcs">Añadir al calendario</button><button class="btn sec" style="margin-top:10px" data-a="closeSheet">Cerrar</button>`;sheet(h);return;}
   const W=S.plan[w-1],P=profile(S.answers);
+  if(o.mv){const mvd=parseISO(o.mv.from),cand=jMySess(jCls(o.t),mvd).find(x=>iso(x.d)===o.mv.from);
+    if(cand){const ck=jMoveCheck(cand.W,cand.s,d);
+      h+=`<div class="alert" style="--c:var(--blue);margin-top:12px"><b>${esc(n)} te propone un cambio</b><p>Mover tu ${esc(cand.s.title.toLowerCase())} del ${DAYS[(mvd.getDay()+6)%7].toLowerCase()} al ${DAYS[d].toLowerCase()} para hacerla juntos.</p></div>`+
+      (ck.ok?`<button class="opt" data-a="jMoveTo" data-id="${cand.s.id}" data-v="${o.d}"><span>Mover y correr juntos<br><small style="color:var(--${ck.c});font-weight:500">${esc(ck.why)}</small></span></button>`:`<p class="small" style="margin-top:8px;color:var(--red)">A tu plan no le conviene: ${esc(ck.why.toLowerCase())}.</p>`)+
+      `<button class="btn sec" style="margin-top:14px" data-a="closeSheet">Ahora no</button>`;sheet(h);return;}}
   const mine=W.sessions.filter(s=>!s.optional&&RUNT.has(s.type)&&dayOf(s)===d);
   if(mine.length){
     const s=mine.find(x=>x.type!=='extra')||mine[0];
@@ -2096,14 +2137,16 @@ function jRecvSheet(){
     else h+=`<div class="alert" style="--c:var(--green);margin-top:12px"><b>Cómo correr juntos</b><ul style="margin:6px 0 0 18px">${jCombine(o,s,P).map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
     const ok=S.jnt&&S.jnt[o.d];
     h+=ok?`<p class="small" style="margin-top:12px;color:var(--green)">Salida guardada en tu plan.</p>`:`<button class="btn" data-a="jAccept">Anotarlo en mi plan</button>`;
-    h+=`<button class="btn sec" style="margin-top:10px" data-a="jIcs">Añadir al calendario</button><button class="btn sec" style="margin-top:10px" data-a="jReply">Copiar respuesta para ${esc(n)}</button><button class="btn sec" style="margin-top:10px" data-a="closeSheet">Cerrar</button>`;
+    h+=`<button class="btn sec" style="margin-top:10px" data-a="jIcs">Añadir al calendario</button><button class="btn sec" style="margin-top:10px" data-a="jReply">Copiar respuesta para ${esc(n)}</button>`;
+    h+=jWeekHTML(o)+`<button class="btn sec" style="margin-top:14px" data-a="closeSheet">Cerrar</button>`;
     sheet(h);return;}
   const str=W.sessions.some(s=>s.type==='strength'&&dayOf(s)===d);
+  if(o.mv){h+=jWeekHTML(o)+`<button class="btn sec" style="margin-top:14px" data-a="closeSheet">Ahora no</button>`;sheet(h);return;}
   h+=`<div class="alert" style="--c:var(--orange);margin-top:12px"><b>Ese día no te toca correr</b><p>${str?'Tienes fuerza. ':''}Puedes mover una sesión de esta semana a ese día:</p></div>`;
   const op=jMoveOpts(W,d);
   if(op.length)h+=`<div class="opts">${op.map(x=>`<button class="opt" data-a="jMove" data-id="${x.s.id}" data-v="${d}"><span>Mover ${esc(x.s.title.toLowerCase())} del ${DAYS[dayOf(x.s)].toLowerCase()}<br><small style="color:var(--${x.c});font-weight:500">${x.why}</small></span></button>`).join('')}</div>`;
   else h+=`<p class="small" style="margin-top:8px">No queda ninguna sesión de carrera pendiente esta semana que se pueda mover. Si vas, que sea un rodaje muy suave y corto, o propón otro día.</p>`;
-  h+=`<button class="btn sec" style="margin-top:12px" data-a="closeSheet">Ahora no</button>`;
+  h+=jWeekHTML(o)+`<button class="btn sec" style="margin-top:14px" data-a="closeSheet">Ahora no</button>`;
   sheet(h);
 }
 
@@ -2132,6 +2175,18 @@ async function jAction(A,b,id){
     closeSheet();render(true);}
   else if(A==='jAccept'){const o=UI.inv;S.jnt=S.jnt||{};S.jnt[o.d]={n:o.n||'',h:o.h,l:o.l};save();render(true);jRecvSheet();toast('Anotado en tu plan');}
   else if(A==='jMove'){const s=findS(id),v=+b.dataset.v,o=UI.inv;if(v===s.day)delete S.moves[s.id];else S.moves[s.id]=v;S.jnt=S.jnt||{};S.jnt[o.d]={n:o.n||'',h:o.h,l:o.l};save();render(true);jRecvSheet();toast('Sesión movida al '+DAYS[v].toLowerCase());}
+  else if(A==='jSee'){const x=jWkAt(UI.inv,b.dataset.v,'');if(x){UI.inv=jSubInv(UI.inv,x);jRecvSheet();}}
+  else if(A==='jMoveTo'){const s=findS(id),W=weekOfS(s),dt=parseISO(b.dataset.v),v=(dt.getDay()+6)%7,o=UI.inv;
+    const ck=jMoveCheck(W,s,v),from=dayOf(s);
+    if(v===s.day)delete S.moves[s.id];else S.moves[s.id]=v;
+    if(ck.swap){if(from===ck.swap.day)delete S.moves[ck.swap.id];else S.moves[ck.swap.id]=from;}
+    const x=o.mv&&o.d===b.dataset.v?null:jWkAt(o,b.dataset.v,jCls(s.type));UI.inv=x?jSubInv(o,x):Object.assign({},o,{mv:null});
+    S.jnt=S.jnt||{};S.jnt[b.dataset.v]={n:o.n||'',h:UI.inv.d===o.d?o.h:'',l:UI.inv.d===o.d?o.l:''};save();render(true);jRecvSheet();toast('Sesión movida al '+DAYS[v].toLowerCase());}
+  else if(A==='jAsk'){const s=findS(id),W=weekOfS(s),P=profile(S.answers),o=UI.inv,inv=invOf(s,W,P,'','');inv.mv={from:b.dataset.v};
+    const url=invURL(inv),dx=DAYS[(parseISO(b.dataset.v).getDay()+6)%7].toLowerCase(),dm=DAYS[dayOf(s)].toLowerCase();
+    const txt=`${S.answers.name?S.answers.name+' te propone':'Te propongo'} mover tu sesión del ${dx} al ${dm} para correrla juntos. Abre el enlace y tu app te dice si te conviene:`;
+    let shared=false;if(navigator.share){try{await navigator.share({title:'Correr juntos',text:txt,url});shared=true;}catch(e){if(e&&e.name==='AbortError')return true;}}
+    if(!shared){const ok=await copyText(txt+' '+url);toast(ok?'Propuesta copiada: pégala en WhatsApp':'No se pudo copiar');}}
   else if(A==='jIcs'){jIcs(UI.inv);}
   else if(A==='jIcsMine'){const s=findS(id),W=weekOfS(s),j=jntOf(W,s);jIcs({d:iso(sDate(W,s)),h:j.h,l:j.l,n:j.n,min:s.min,mine:!j.n});}
   else if(A==='jCopyInv'){const ok=await copyText(invURL(UI.inv));toast(ok?'Enlace copiado':'No se pudo copiar');}
