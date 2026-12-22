@@ -340,7 +340,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='5.8.2',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='5.9',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},lr:S.lr||'',wl:S.wl||newWL(),savedAt:S.savedAt||0});
 /* Chequeo de bienestar: frecuencia y respuestas por fecha. w = por lunes de la semana valorada; d = por día. Sobrevive a los cambios de plan */
@@ -794,6 +794,12 @@ function strS(id,day,k,ph,plyoOK,afterQ,a,sv){
     note:`Toca cada ejercicio para ver cómo se hace. Movilidad lenta y sin forzar, soltando el aire en el recorrido. Activación con control y sin descanso entre ejercicios. En la fuerza, haz cada circuito seguido y descansa ${rest} entre vueltas, con carga que te deje 2-3 repeticiones en reserva.`+(afterQ==='q'?' Hoy va después de la sesión de calidad.':afterQ==='r'?' Hoy va después de la sesión de carrera.':'')+(p==='spec'?' Explosivo: sube rápido, baja controlado.':'')});
 }
 
+/* Fuerza corta y ligera: los mismos ejercicios, sin saltos ni brazos y con una vuelta menos */
+function lightS(s,nt){const e=JSON.parse(JSON.stringify(s));
+  e.circ=e.circ.filter(c=>!/Saltos|Brazos/.test(c.name));e.circ.forEach(c=>{if(/^Fuerza/.test(c.name))c.items.forEach(i=>{i.d=i.d.replace(/^(\d+) x/,(m,n)=>Math.max(1,Math.min(2,+n-1))+' x');});});
+  e.min={60:40,45:30,30:20,20:15}[s.min]||Math.round(s.min*.7);e.rpeExp=3.5;e.title=s.title+' · ligera';
+  e.note=nt+'Baja el peso: termina cada serie sintiendo que podrías hacer 4 o 5 repeticiones más. Toca cada ejercicio para ver cómo se hace.';return e;}
+
 /* ========= Motor: plan ========= */
 function buildPlan(a,P,repeats,bopt){
   bopt=bopt||{};const useReal=!bopt.noReal;
@@ -832,7 +838,10 @@ function buildPlan(a,P,repeats,bopt){
   const pushW=W=>{
     if(W.n===1)W.sessions=W.sessions.filter(s=>s.day>=startDow);
     (S.extras&&S.extras[W.n]||[]).forEach(x=>{const e=easyS(x.id,x.day,+x.km||3,P,false);e.type='extra';e.extra=true;e.xpast=!!x.past;e.title='Rodaje suave (extra)';e.rpeExp=3.5;e.note='Suave de verdad. Este día suma volumen, no intensidad.';W.sessions.push(e);});
-    W.sessions=W.sessions.map(s=>{if(s.type!=='quality'||S.log[s.id]||!ADJ.some(x=>x.k==='toEasy'&&x.id===s.id))return s;const e=easyS(s.id,s.day,r05(Math.max(3,s.km*.7)),P,false);e.note='Cambiada a rodaje suave por tu chequeo de hoy.';return e;});
+    W.sessions=W.sessions.map(s=>{const k=(ADJ.find(x=>x.id===s.id)||{}).k;if(!k)return s;const nt='Adaptada por tu chequeo de hoy. ';
+      if(k==='toEasy'&&s.type==='quality'){const e=easyS(s.id,s.day,r05(Math.max(3,s.km*.7)),P,false);e.note=nt+'Era '+s.title.toLowerCase()+'.';return e;}
+      if(k==='short'&&s.type==='long'){W.Lfull=s.km;const e=longS(s.id,s.day,rL(Math.max(3,s.km*.75),W.n),0,P);e.title='Tirada larga acortada';e.note=nt+`Eran ${nf(s.km,1)} km. Todo suave; si vas mal, puedes parar antes. `+e.note;return e;}
+      if(k==='light'&&s.type==='strength')return lightS(s,nt);return s;});
     if(hasAdj(W.n,'noQ'))W.sessions=W.sessions.map(s=>{if((s.type==='quality')&&!S.log[s.id]&&dDate(W.n,dayOf(s))>=t0){const e=easyS(s.id,s.day,r05(Math.max(3,s.km*.7)),P,false);e.note='Cambiada a rodaje suave por la carga reciente.';return e;}return s;});
     if(RESTR.length)W.sessions=W.sessions.filter(s=>{if(!RUNT.has(s.type)||S.log[s.id])return true;const d=dDate(W.n,dayOf(s));return !RESTR.some(([f,t])=>d>=f&&d<=t);});
     W.vol=Math.round(W.sessions.filter(s=>!s.optional&&!s.extra).reduce((t,s)=>t+(s.km||0),0)*10)/10;
@@ -886,7 +895,7 @@ function buildPlan(a,P,repeats,bopt){
         let rV=r.V,rL=r.L==null?(Wp._L0!=null?Wp._L0:lastL):r.L;const pV=Wp.vol,pL=Wp.Lplan||lastL;
         if(rV>pV+.01||rL>pL+.01){const end=addD(wStart(Wp.n),6),dd=end<t0?end:t0;const rk=riskState(weeks,a,dd);if(rk.lvl==='orange'||rk.lvl==='red'||rk.pain7>3){rV=Math.min(rV,pV);rL=Math.min(rL,pL);Wp._held=true;}}
         rV=Math.max(3,Math.min(rV,pV*1.10));rL=Math.max(3,Math.min(rL,pL*1.10,maxL));
-        if(Math.abs(rV-pV)>=.2||Math.abs(rL-pL)>=.2){lastV=lastV*rV/pV;idealL+=rL-lastL;lastL=rL;W.realFrom=Wp.n;}
+        if(Math.abs(rV-pV)>=.2||Math.abs(rL-pL)>=.2){const sc=Wp.Lfull&&pL?Wp.Lfull/pL:1;rL=Math.min(rL*sc,maxL);lastV=lastV*rV/pV;idealL+=rL-lastL;lastL=rL;W.realFrom=Wp.n;} /* sc: una tirada acortada por el chequeo no frena la progresión */
       }
     }
     let kind;
@@ -1664,8 +1673,9 @@ function wlProps(){
   const out=[];if(!S.plan||S.wl.f==='n'||recNow())return out;const cw=curWeek();if(cw<1||cw>NW)return out;
   const dis=S.dismiss||{},t=today0(),has=(w,k)=>S.adj.some(x=>x.w===w&&x.k===k);
   if(S.wl.f==='d'){const x=S.wl.d[iso(t)],B=[];for(let i=1;i<=28;i++){const y=S.wl.d[iso(addD(t,-i))];if(y)B.push(wlSum(y));}
-    if(x&&B.length>=7&&wlBad(wlSum(x),B,3)&&!dis['wld'+iso(t)]){const s=S.plan[cw-1].sessions.find(s=>s.type==='quality'&&!S.log[s.id]&&+dDate(cw,dayOf(s))===+t);
-      if(s)out.push({key:'wld'+iso(t),t:'Hoy no estás como siempre',x:`Tu chequeo salió bastante peor que tu promedio y hoy toca ${s.title.toLowerCase()}. Propuesta: cambiarla por un rodaje suave. Si prefieres hacerla otro día, déjala así y muévela desde la sesión.`,ok:'Cambiar a suave',adj:{w:cw,k:'toEasy',id:s.id,src:'wl'}});}}
+    if(x&&B.length>=7&&wlBad(wlSum(x),B,3)&&!dis['wld'+iso(t)]){const T={quality:['toEasy',s=>`cambiar ${s.title.toLowerCase()} por un rodaje suave`],long:['short',s=>`acortar la tirada larga de ${nf(s.km,1)} a unos ${nf(Math.max(3,Math.round(s.km*.75)),0)} km, todo suave`],strength:['light',()=>'hacer la fuerza más corta y ligera, sin saltos']};
+      const L=S.plan[cw-1].sessions.filter(s=>T[s.type]&&!s.optional&&!S.log[s.id]&&+dDate(cw,dayOf(s))===+t&&!S.adj.some(q=>q.id===s.id));
+      if(L.length)out.push({key:'wld'+iso(t),t:'Hoy no estás como siempre',x:`Tu chequeo salió bastante peor que tu promedio. Propuesta: ${L.map(s=>T[s.type][1](s)).join(' y ')}. Si prefieres hacerla otro día, déjalo así y muévela desde la sesión.`,ok:'Adaptar hoy',adj:L.map(s=>({w:cw,k:T[s.type][0],id:s.id,src:'wl'}))});}}
   const R=wlSeries(),m=wlMon(),v=R[iso(m)],v2=R[iso(addD(m,-7))],key='wl'+iso(m);if(!v||dis[key])return out;
   const w=wlTarget(),W=S.plan[w-1],a=S.answers;if(!W||w>=PB.TS)return out;const cu=w===cw?'esta semana':'la semana que viene';
   if(v.bad&&W.kind==='load'&&!W.rw&&!has(w,'hold')&&!has(w,'cut')){
@@ -1674,13 +1684,13 @@ function wlProps(){
   else if(!v.bad&&v2&&!v2.bad&&[v,v2].every(q=>q.s<=3&&q.e<=3)&&(a.sleep==='<6'||a.stress==='alto')&&!S.adj.some(x=>x.k==='normal'))
     out.push({key,t:'Dos semanas durmiendo bien y con poco estrés',x:'Al empezar marcaste poco sueño o estrés alto, y por eso tu plan sube más despacio (6 % por semana). Propuesta: volver a la progresión normal (8 %).',ok:'Volver a lo normal',adj:{w,k:'normal',src:'wl'}});
   return out;}
-function wlPropHTML(){return wlProps().map(p=>`<div class="alert prop" style="--c:var(--blue)"><b>${esc(p.t)}</b><p>${esc(p.x)}</p><div class="row" style="margin-top:10px"><button class="btn" style="min-height:44px;font-size:15px" data-a="wlOk" data-k="${p.key}">${p.ok}</button><button class="btn sec" style="min-height:44px;font-size:15px" data-a="wlNo" data-k="${p.key}">Dejarlo así</button></div></div>`).join('');}
+function wlPropHTML(){return (UI.wlAcc?`<div class="alert" style="--c:var(--green)"><b>Plan ajustado</b><p>${/^wld/.test(UI.wlAcc.key)?'La sesión de hoy ya está adaptada.':'El cambio ya está en tu plan.'}</p><div class="row" style="margin-top:10px"><button class="btn sec" style="min-height:44px;font-size:15px" data-a="wlUndo">Deshacer</button><button class="btn sec" style="min-height:44px;font-size:15px" data-a="wlAccOk">Entendido</button></div></div>`:'')+wlProps().map(p=>`<div class="alert prop" style="--c:var(--blue)"><b>${esc(p.t)}</b><p>${esc(p.x)}</p><div class="row" style="margin-top:10px"><button class="btn" style="min-height:44px;font-size:15px" data-a="wlOk" data-k="${p.key}">${p.ok}</button><button class="btn sec" style="min-height:44px;font-size:15px" data-a="wlNo" data-k="${p.key}">Dejarlo así</button></div></div>`).join('');}
 /* Qué hizo la app con la respuesta */
 function wlMsg(f){
   const left=(n,o)=>`Tu respuesta quedó guardada. Con ${n} más, la app ya conoce tu promedio y puede ajustar. Por ahora el plan sigue igual.`;
   if(f==='d'){const t=today0(),x=S.wl.d[iso(t)],B=[];for(let i=1;i<=28;i++){const y=S.wl.d[iso(addD(t,-i))];if(y)B.push(wlSum(y));}
     if(B.length<7)return left(`${7-B.length} ${B.length===6?'día':'días'}`);
-    return wlBad(wlSum(x),B,3)?(wlProps().length?'Hoy estás peor que tu promedio. Mira la propuesta.':'Hoy estás peor que tu promedio. Un día suelto no cambia el plan: ve suave y escucha cómo respondes.'):'Estás dentro de lo habitual en ti. El plan de hoy sigue igual.';}
+    return wlBad(wlSum(x),B,3)?(wlProps().length?'Hoy estás peor que tu promedio. Mira la propuesta.':'Hoy estás peor que tu promedio. '+(S.plan[curWeek()-1].sessions.some(s=>s.type==='test'&&!S.log[s.id]&&+sDate(S.plan[curWeek()-1],s)===+t)?'Deja el test para otro día: muévelo desde la sesión.':'Un día suelto no cambia el plan: ve suave y escucha cómo respondes.')):'Estás dentro de lo habitual en ti. El plan de hoy sigue igual.';}
   const v=wlSeries()[iso(wlMon())];if(!v)return 'Tu respuesta quedó guardada.';
   if(v.n<3)return left(`${3-v.n} ${v.n===2?'semana':'semanas'}`);
   if(!v.bad)return 'Estás dentro de lo habitual en ti. El plan sigue igual.';
@@ -1699,10 +1709,12 @@ function wlAction(A,b){
   else if(A==='wlBye'){UI.wlDone=null;render(true);}
   else if(A==='wlSkip'){UI.wlSkip=iso(today0());UI.wl=null;UI.wlForce=null;render(true);}
   else if(A==='wlFreq'){S.wl.f=b.dataset.v;UI.wl=UI.wlDone=UI.wlForce=UI.wlSkip=null;save();render(true);}
-  else if(A==='wlOk'||A==='wlNo'){const p=wlProps().find(x=>x.key===b.dataset.k);if(p){S.dismiss[p.key]=1;UI.wlDone=null;if(A==='wlOk'){S.adj.push(p.adj);rebuild();toast('Plan ajustado');}save();}render(true);}
+  else if(A==='wlOk'||A==='wlNo'){const p=wlProps().find(x=>x.key===b.dataset.k);if(p){S.dismiss[p.key]=1;UI.wlDone=null;if(A==='wlOk'){const q=[].concat(p.adj);S.adj.push(...q);UI.wlAcc={key:p.key,q};rebuild();}save();}render(true);}
+  else if(A==='wlUndo'){const u=UI.wlAcc;UI.wlAcc=null;if(u){S.adj=S.adj.filter(x=>!u.q.some(y=>y.w===x.w&&y.k===x.k&&y.id===x.id));delete S.dismiss[u.key];rebuild();save();}render(true);}
+  else if(A==='wlAccOk'){UI.wlAcc=null;render(true);}
   else return false;return true;}
 /* Si la app quedó abierta de un día para otro, refresca al volver */
-let wlDay=iso(today0());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&iso(today0())!==wlDay){wlDay=iso(today0());UI.wl=UI.wlDone=UI.wlForce=null;if(S.answers&&UI.view==='plan'&&!UI.lf&&!document.querySelector('.sheet'))render(true);}});
+let wlDay=iso(today0());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&iso(today0())!==wlDay){wlDay=iso(today0());UI.wl=UI.wlDone=UI.wlForce=UI.wlAcc=null;if(S.answers&&UI.view==='plan'&&!UI.lf&&!document.querySelector('.sheet'))render(true);}});
 
 /* ========= Avisos (notificaciones push) ========= */
 const PUSH_API='https://entrenapp-avisos.clementeanni.workers.dev';
