@@ -330,7 +330,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='5.7',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='5.7.1',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},lr:S.lr||'',wl:S.wl||newWL(),savedAt:S.savedAt||0});
 /* Chequeo de bienestar: frecuencia y respuestas por fecha. w = por lunes de la semana valorada; d = por día. Sobrevive a los cambios de plan */
@@ -817,7 +817,7 @@ function buildPlan(a,P,repeats,bopt){
   /* Tirada larga: como mucho un 10 % más que la carrera más larga de los últimos 30 días (Frandsen 2025). Rige desde S.lr para no mover semanas ya empezadas */
   const LR=S.lr?parseISO(S.lr):null,lrOn=w=>!LR||wStart(w)>=LR;
   const longRef=w=>{let m=w-B0<4?Math.max(notT?0:+a.longRun||0,L0):0;for(let i=Math.max(0,w-5);i<w-1;i++)(weeks[i]?weeks[i].sessions:[]).forEach(s=>{if(!RUNT.has(s.type)||s.optional)return;const l=useReal?S.log[s.id]:null;m=Math.max(m,l?lkm(s,l):s.extra?0:(s.km||0));});return Math.max(m,3);};
-  const rL=(x,w)=>!lrOn(w)?r05(x):x<10?Math.floor(x*10+1e-6)/10:Math.floor(x*2+1e-6)/2;
+  const rL=(x,w)=>!lrOn(w)?r05(x):x<15?Math.floor(x*10+1e-6)/10:Math.floor(x*2+1e-6)/2;
   const adjWhy=(w,k)=>(ADJ.find(x=>x.w===w&&x.k===k)||{}).src==='wl'?'por tu chequeo':'por la carga';
   const pushW=W=>{
     if(W.n===1)W.sessions=W.sessions.filter(s=>s.day>=startDow);
@@ -928,7 +928,7 @@ function buildPlan(a,P,repeats,bopt){
     const nQe=test?Math.max(0,nQ-1):nQ;
     const opts=[];if(nQe>=2)opts.push([2,0]);if(nQe>=1)opts.push([1,0],[1,1],[1,2]);if(!opts.length)opts.push([0,0]);
     let Qc=null;
-    for(const [n,adj] of opts){const c=mkQ(n,adj);if(L+c.km+c.eN*minE<=V*1.05){Qc=c;break;}}
+    for(const [n,adj] of opts){const c=mkQ(n,adj);if(L+c.km+c.eN*minE<=V*1.05&&!(n>1&&lrOn(w)&&V-L-c.km<c.eN*r05(Math.max(2,15*60/eM)))){Qc=c;break;}}
     if(!Qc){Qc=mkQ(Math.min(nQe,1),dk==='10'?0:2);if(L+Qc.km+minE>V*1.05){if(!test&&Qc.nReal>0&&(dk==='42'||(dk==='21'&&V<25)))Qc=mkQ(0,0);if(L+Qc.km+minE>V*1.05){L=r05(Math.max(V-Qc.km-minE,dk==='10'?Math.min(L,DIST.lmin[lv]):L*.8,3));if(kind==='load')lastL=L;}}}
     if(kind==='load')Qc.steps.forEach(([ty,st,id])=>{const l=useReal?S.log[id]:null;ctr[ty]=(l&&(l.st==='skip'||(l.st==='done'&&+l.rpe>=8))||ADJ.some(x=>x.k==='toEasy'&&x.id===id))?st:st+1;});
     if(Qc.nReal===1&&types[0]!=='taper')alt[ph]++;
@@ -960,7 +960,7 @@ function buildPlan(a,P,repeats,bopt){
   weeks.forEach(W=>{W.sessions.sort((x,y)=>x.day-y.day||(x.type==='strength')-(y.type==='strength')||(!!x.extra)-(!!y.extra));W.vol=Math.round(W.sessions.filter(s=>!s.optional&&!s.extra).reduce((t,s)=>t+(s.km||0),0)*10)/10;});
   const meta={sch,peakV:Math.max(0,...weeks.filter(W=>W.n<N).map(W=>W.vol)),peakL:Math.max(0,...weeks.filter(W=>W.n<N).map(W=>{const l=W.sessions.find(s=>s.type==='long');return l?l.km:0;})),tl,testWeek:(weeks.find(W=>W.sessions.some(s=>s.type==='test'))||{}).n||null,firstKm,
     strShort,runShort:runShortN>=2?runShort:0,rwRace:false,ldMoved:+a.longDay!==sch.ld&&a.longDay!==''&&a.longDay!=null};
-  meta.lmin=DIST.lmin[lv];meta.rwRace=meta.peakL<meta.lmin;
+  meta.lmin=DIST.lmin[lv];meta.rwRace=meta.peakL<meta.lmin-.2;
   return {weeks,meta};
 }
 
@@ -1240,7 +1240,7 @@ function evalA(a,useCur){
   if(useCur&&S.meta)m=S.meta;else m=buildPlan(A,P,[]).meta;
   const N=weeksFor(A)-Math.max(0,(+A.b0||1)-1),cfg=DCFG[A.dist],lmin=cfg.lmin[P.lv];
   const prereq=!(A.dist==='42'&&(N<16||(A.running==='no'&&N<26)));
-  const finishOk=m.peakL>=lmin&&m.peakV>=cfg.vmin;
+  const finishOk=m.peakL>=lmin-.2&&m.peakV>=cfg.vmin;
   return {ok:prereq&&finishOk&&P.timeOk,prereq,finishOk,timeOk:P.timeOk,peakL:m.peakL,peakV:m.peakV,lmin,vmin:cfg.vmin,target:P.target,fastest:P.fastest,pred:P.pred,imp:P.imp,N,lv:P.lv,goal:A.goal};
 }
 function restoreCal(){if(S.answers){setCal(S.answers);profile(S.answers);}}
@@ -1264,7 +1264,7 @@ function leverList(a,ev){
 }
 function viability(){
   if(!S.answers||S.answers.dist==='gen')return null;
-  const key=JSON.stringify(S.answers)+JSON.stringify(S.repeats||[])+iso(today0());
+  const key=JSON.stringify([S.answers,S.repeats||[],S.log,S.adj,S.rest,S.extras,S.noAdj,S.lr])+iso(today0());
   if(VCACHE.key===key)return VCACHE.v;
   const a=S.answers,ev=evalA(a,true),out={ev,sols:[],alt:[]};
   if(!ev.ok){
