@@ -57,7 +57,7 @@ h3{font-size:17px;font-weight:600;margin:0 0 8px}
 .seg button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:5px;vertical-align:2px}
 .seg button.on{background:var(--segon);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .seg.sm button{font-size:13px}
-.tabs{position:sticky;top:var(--sat);z-index:30;background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:8px 0 10px;margin:0 -4px 6px}
+.tabs{position:sticky;top:calc(var(--sat) - 1px);z-index:30;background:var(--bg);padding:9px 0 10px;margin:-1px -4px 6px}
 .tabs .seg{margin:0 4px}
 /* list options */
 .opts{background:var(--s2);border-radius:14px;overflow:hidden}
@@ -340,7 +340,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='5.11',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='5.11.1',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},lr:S.lr||'',wl:S.wl||newWL(),savedAt:S.savedAt||0});
 /* Check-in: frecuencia y respuestas por fecha. w = por lunes de la semana valorada; d = por día. Sobrevive a los cambios de plan */
