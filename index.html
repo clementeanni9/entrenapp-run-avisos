@@ -340,10 +340,10 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='5.10',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='5.11',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},lr:S.lr||'',wl:S.wl||newWL(),savedAt:S.savedAt||0});
-/* Chequeo de bienestar: frecuencia y respuestas por fecha. w = por lunes de la semana valorada; d = por día. Sobrevive a los cambios de plan */
+/* Check-in: frecuencia y respuestas por fecha. w = por lunes de la semana valorada; d = por día. Sobrevive a los cambios de plan */
 const newWL=()=>({f:'w',w:{},d:{}});
 const normWL=x=>x&&typeof x==='object'?{f:['w','d','n'].includes(x.f)?x.f:'w',w:x.w||{},d:x.d||{}}:newWL();
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{},lr:''});
@@ -834,11 +834,11 @@ function buildPlan(a,P,repeats,bopt){
   const LR=S.lr?parseISO(S.lr):null,lrOn=w=>!LR||wStart(w)>=LR;
   const longRef=w=>{let m=w-B0<4?Math.max(notT?0:+a.longRun||0,L0):0;for(let i=Math.max(0,w-5);i<w-1;i++)(weeks[i]?weeks[i].sessions:[]).forEach(s=>{if(!RUNT.has(s.type)||s.optional)return;const l=useReal?S.log[s.id]:null;m=Math.max(m,l?lkm(s,l):s.extra?0:(s.km||0));});return Math.max(m,3);};
   const rL=(x,w)=>!lrOn(w)?r05(x):x<15?Math.floor(x*10+1e-6)/10:Math.floor(x*2+1e-6)/2;
-  const adjWhy=(w,k)=>(ADJ.find(x=>x.w===w&&x.k===k)||{}).src==='wl'?'por tu chequeo':'por la carga';
+  const adjWhy=(w,k)=>(ADJ.find(x=>x.w===w&&x.k===k)||{}).src==='wl'?'por tu check-in':'por la carga';
   const pushW=W=>{
     if(W.n===1)W.sessions=W.sessions.filter(s=>s.day>=startDow);
     (S.extras&&S.extras[W.n]||[]).forEach(x=>{const e=easyS(x.id,x.day,+x.km||3,P,false);e.type='extra';e.extra=true;e.xpast=!!x.past;e.title='Rodaje suave (extra)';e.rpeExp=3.5;e.note='Suave de verdad. Este día suma volumen, no intensidad.';W.sessions.push(e);});
-    W.sessions=W.sessions.map(s=>{const k=(ADJ.find(x=>x.id===s.id)||{}).k;if(!k)return s;const nt='Adaptada por tu chequeo de hoy. ';
+    W.sessions=W.sessions.map(s=>{const k=(ADJ.find(x=>x.id===s.id)||{}).k;if(!k)return s;const nt='Adaptada por tu check-in de hoy. ';
       if(k==='toEasy'&&s.type==='quality'){const e=easyS(s.id,s.day,r05(Math.max(3,s.km*.7)),P,false);e.note=nt+'Era '+s.title.toLowerCase()+'.';return e;}
       if(k==='short'&&s.type==='long'){W.Lfull=s.km;const e=longS(s.id,s.day,rL(Math.max(3,s.km*.75),W.n),0,P);e.title='Tirada larga acortada';e.note=nt+`Eran ${nf(s.km,1)} km. Todo suave; si lo necesitas, puedes parar antes. `+e.note;return e;}
       if(k==='shortE'&&s.type==='easy'){const e=easyS(s.id,s.day,r05(Math.max(3,s.km*.6)),P,false);e.title='Rodaje suave acortado';e.note=nt+`Eran ${nf(s.km,1)} km.`;return e;}
@@ -896,7 +896,7 @@ function buildPlan(a,P,repeats,bopt){
         let rV=r.V,rL=r.L==null?(Wp._L0!=null?Wp._L0:lastL):r.L;const pV=Wp.vol,pL=Wp.Lplan||lastL;
         if(rV>pV+.01||rL>pL+.01){const end=addD(wStart(Wp.n),6),dd=end<t0?end:t0;const rk=riskState(weeks,a,dd);if(rk.lvl==='orange'||rk.lvl==='red'||rk.pain7>3){rV=Math.min(rV,pV);rL=Math.min(rL,pL);Wp._held=true;}}
         rV=Math.max(3,Math.min(rV,pV*1.10));rL=Math.max(3,Math.min(rL,pL*1.10,maxL));
-        if(Math.abs(rV-pV)>=.2||Math.abs(rL-pL)>=.2){const sc=Wp.Lfull&&pL?Wp.Lfull/pL:1;rL=Math.min(rL*sc,maxL);lastV=lastV*rV/pV;idealL+=rL-lastL;lastL=rL;W.realFrom=Wp.n;} /* sc: una tirada acortada por el chequeo no frena la progresión */
+        if(Math.abs(rV-pV)>=.2||Math.abs(rL-pL)>=.2){const sc=Wp.Lfull&&pL?Wp.Lfull/pL:1;rL=Math.min(rL*sc,maxL);lastV=lastV*rV/pV;idealL+=rL-lastL;lastL=rL;W.realFrom=Wp.n;} /* sc: una tirada acortada por el check-in no frena la progresión */
       }
     }
     let kind;
@@ -1608,7 +1608,7 @@ function settingsHTML(){
   const sd=a.strDays==null||a.strDays===''?2:+a.strDays,sm=[20,30,45,60].includes(+a.strMin)?+a.strMin:45;
   return `<div class="fade"><div class="sTop"><div class="lt">Ajustes</div><button data-a="setBack">Listo</button></div>`+
     sGrp('Entrenamiento',[sRow('plan','Mi plan',a.rec?'Recuperación':a.dist==='gen'?'Forma general':`${dlab(a)} · ${fmtD(raceOf(a))}`,'data-a="edit"'),sRow('fz','Fuerza',sd===0?'Sin fuerza':`${sd} ${sd===1?'día':'días'} · ${sm} min`,'data-a="fzOpen"'),sRow('jn','Correr juntos','','data-a="jInbox"')])+
-    sGrp('App',[sRow('av','Avisos y chequeo',p.on&&pushSupport().ok?'Activados':'Sin avisos','data-a="setSub" data-v="av"'),sRow('th','Tema',light?'Claro':'Oscuro','data-a="setSub" data-v="th"'),sRow('ba','Barra de progreso',PBN[gm]||'Sesiones','data-a="setSub" data-v="ba"')])+
+    sGrp('App',[sRow('av','Avisos y check-in',p.on&&pushSupport().ok?'Activados':'Sin avisos','data-a="setSub" data-v="av"'),sRow('th','Tema',light?'Claro':'Oscuro','data-a="setSub" data-v="th"'),sRow('ba','Barra de progreso',PBN[gm]||'Sesiones','data-a="setSub" data-v="ba"')])+
     sGrp('Datos',[sRow('bk','Copia de seguridad','','data-a="backup"'),sRow('cp','Copiar plan como texto','','data-a="copy"'),sRow('rs',ar?'Pulsa otra vez para borrar':'Empezar de nuevo','','data-a="reset"','red')])+
     `<div class="foot" id="sync" role="status">${syncText()}</div><div class="foot">Este plan es orientativo y no sustituye una valoración médica o profesional. Versión ${APPV}</div></div>`;
 }
@@ -1617,20 +1617,20 @@ function avisosHTML(){
   const sel=(k,l,v,a,z,n)=>{const o=[];for(let m=a*60;m<=z*60;m+=30){const t=String(Math.floor(m/60)).padStart(2,'0')+':'+(m%60?'30':'00');o.push(`<option value="${t}"${t===v?' selected':''}>${t}</option>`);}
     return `<div class="sR"><span class="in"><span class="sl">${l}</span><select aria-label="${n}, ${l.toLowerCase()}" onchange="pushSet('${k}',this.value)">${o.join('')}</select></span></div>`;};
   const two=(k,kf,q,a,z,n)=>[sel(k,'Lunes a viernes',q[0],a,z,n),sel(kf,'Sábados y domingos',q[1],a,z,n)];
-  const freq=sGrp('Chequeo de bienestar',sPick('wlFreq',[['w','Semanal','De lunes a miércoles, sobre la semana anterior'],['d','Diario','Al levantarte, antes de entrenar'],['n','Nunca','Usa lo que respondiste al empezar']],f),f==='n'?'':'Sueño, fatiga, dolor muscular y estrés. La app te compara con tu propio promedio y te propone ajustar cuando tu cuerpo lo pide.'+(f==='d'?' El plan se ajusta con el resumen de la semana, si respondes 4 días o más.':''));
+  const freq=sGrp('Check-in',sPick('wlFreq',[['w','Semanal','De lunes a miércoles, sobre la semana anterior'],['d','Diario','Al levantarte, antes de entrenar'],['n','Nunca','Usa lo que respondiste al empezar']],f),f==='n'?'':'Sueño, fatiga, dolor muscular y estrés. La app te compara con tu propio promedio y te propone ajustar cuando tu cuerpo lo pide.'+(f==='d'?' El plan se ajusta con el resumen de la semana, si respondes 4 días o más.':''));
   if(on){
     h+=sGrp('Sesión del día',[sSw('hoy','Avisarme','Qué toca entrenar hoy',p.hoy)].concat(p.hoy?two('hour','hourF',H.s,4,22,'Hora del aviso de la sesión del día'):[]));
     h+=sGrp('Registro de la sesión',[sSw('reg','Recordarme','Si no la marcaste como hecha',p.reg)].concat(p.reg?two('rh','rhF',H.r,8,23,'Hora del recordatorio de registro'):[]));
     h+=freq;
-    if(f!=='n')h+=sGrp('Recordatorio del chequeo',[sSw('well','Recordarme','Si aún no lo respondiste',p.well)].concat(!p.well?[]:f==='w'?[sel('wh','Lunes',H.w[0],4,22,'Hora del recordatorio del chequeo')]:two('wh','whF',H.w,4,22,'Hora del recordatorio del chequeo')));
+    if(f!=='n')h+=sGrp('Recordatorio del check-in',[sSw('well','Recordarme','Si aún no lo respondiste',p.well)].concat(!p.well?[]:f==='w'?[sel('wh','Lunes',H.w[0],4,22,'Hora del recordatorio del check-in')]:two('wh','whF',H.w,4,22,'Hora del recordatorio del check-in')));
   }else{
     const why={install:'En iPhone, los avisos solo funcionan con la app <b>instalada en la pantalla de inicio</b>. Instálala y ábrela desde su icono para activarlos.',denied:'Bloqueaste las notificaciones de esta app. Actívalas en los ajustes del móvil y vuelve aquí.',browser:'Este navegador no permite avisos. En Android usa Chrome; en iPhone, la app instalada desde Safari.',off:'Los avisos todavía no están disponibles.'}[sp.why];
-    h+=why?`<div class="sG"><h2>Avisos en el teléfono</h2><div class="card" style="margin:0"><p class="small" style="margin:0">${why}</p></div></div>`:sGrp('Avisos en el teléfono',[sRow('','Activar avisos','','onclick="pushOn()"','act')],'La sesión del día, el chequeo y un recordatorio por la noche si te olvidaste de registrar.');
+    h+=why?`<div class="sG"><h2>Avisos en el teléfono</h2><div class="card" style="margin:0"><p class="small" style="margin:0">${why}</p></div></div>`:sGrp('Avisos en el teléfono',[sRow('','Activar avisos','','onclick="pushOn()"','act')],'La sesión del día, el check-in y un recordatorio por la noche si te olvidaste de registrar.');
   }
   if(!on)h+=freq;
   if(on)h+=sGrp('',[sRow('','Enviar un aviso de prueba','',`onclick="pushSync(true).then(ok=>toast(ok?'Aviso de prueba enviado':'Sin conexión'))"`,'act'),sRow('','Desactivar todos los avisos','','onclick="pushOff()"','red')]);
-  h+=`<div class="foot">Tus respuestas, tu dolor y tu RPE se quedan en este dispositivo. Para avisarte solo se envían la fecha y el nombre de tus sesiones, y si ya respondiste el chequeo.${/Android/.test(navigator.userAgent)&&on?' Si no te llegan, quita Chrome del ahorro de batería.':''}</div>`;
-  return sSub('Avisos y chequeo',h);
+  h+=`<div class="foot">Tus respuestas, tu dolor y tu RPE se quedan en este dispositivo. Para avisarte solo se envían la fecha y el nombre de tus sesiones, y si ya respondiste el check-in.${/Android/.test(navigator.userAgent)&&on?' Si no te llegan, quita Chrome del ahorro de batería.':''}</div>`;
+  return sSub('Avisos y check-in',h);
 }
 function headerHTML(){
   const d=dayDiff(today0(),RACE),a=S.answers;
@@ -1651,7 +1651,7 @@ function planTab(P){
   return wlHTML()+spCardHTML()+postHTML()+targetCardHTML()+(S.answers.target?'':blockCardHTML())+weeksHTML(P,cw);
 }
 
-/* ========= Chequeo de bienestar ========= */
+/* ========= Check-in ========= */
 /* Ítems del índice de Hooper (1 = muy bien, 7 = muy mal). Deciden sueño, fatiga y dolor muscular; el estrés queda como contexto (Hooper 1995; cohorte de 339 corredores, 2025).
    Se compara a cada corredor consigo mismo. Los cortes son criterio profesional, no umbrales demostrados: por eso siempre son propuestas. */
 const WQ=[['s','Calidad del sueño','Muy buena','Muy mala'],['f','Fatiga','Ninguna','Extrema'],['d','Dolor muscular','Ninguno','Extremo'],['e','Estrés','Ninguno','Extremo']];
@@ -1722,10 +1722,10 @@ function wlMsg(f){
   if(!v.bad)return 'Estás dentro de lo habitual en ti. El plan sigue igual.';
   return wlProps().length?'Fue una semana exigente. Aquí tienes una propuesta.':'Fue una semana exigente. Tu plan ya tiene prevista una carga más baja o está cerca de la carrera, así que sigue igual.';}
 function wlHTML(){
-  if(UI.wlDone)return `<div class="alert" style="--c:var(--green)"><b>Chequeo guardado</b><p>${esc(wlMsg(UI.wlDone))}</p><div class="row" style="margin-top:10px"><button class="btn sec" style="min-height:44px;font-size:15px" data-a="wlEdit">Corregir</button><button class="btn sec" style="min-height:44px;font-size:15px" data-a="wlBye">Entendido</button></div></div>`+wlPropHTML();
+  if(UI.wlDone)return `<div class="alert" style="--c:var(--green)"><b>Check-in guardado</b><p>${esc(wlMsg(UI.wlDone))}</p><div class="row" style="margin-top:10px"><button class="btn sec" style="min-height:44px;font-size:15px" data-a="wlEdit">Corregir</button><button class="btn sec" style="min-height:44px;font-size:15px" data-a="wlBye">Entendido</button></div></div>`+wlPropHTML();
   const f=UI.wlForce||wlDue();if(!f)return wlPropHTML();
   const v=UI.wl||(UI.wl={}),n=WQ.filter(q=>v[q[0]]).length,col=x=>x<=2?'#30D158':x<=4?'#FFD60A':x<=5?'#FF9F0A':'#FF453A';
-  return `<div class="card" id="wlc"><h3>${f==='d'?'¿Cómo estás hoy?':'¿Cómo fue tu semana?'}</h3><p class="small">${f==='d'?'Mejor al levantarte, antes de entrenar.':`Del ${fmtD(wlMon())} al ${fmtD(addD(wlMon(),6))}. Mejor por la mañana, antes de entrenar.`}</p>`+
+  return `<div class="card" id="wlc"><h3>${f==='d'?'¿Cómo llegas hoy?':'¿Cómo fue tu semana?'}</h3><p class="small">${f==='d'?'Mejor al levantarte, antes de entrenar.':`Del ${fmtD(wlMon())} al ${fmtD(addD(wlMon(),6))}. Mejor por la mañana, antes de entrenar.`}</p>`+
     WQ.map(([k,l,a,z])=>`<div style="margin-top:12px"><div style="font-size:15px;font-weight:600;margin-bottom:6px">${l}</div><div class="rpe" style="grid-template-columns:repeat(7,1fr)" role="radiogroup" aria-label="${l}, de 1 ${a.toLowerCase()} a 7 ${z.toLowerCase()}">${[1,2,3,4,5,6,7].map(x=>`<button style="--c:${col(x)}" class="${v[k]===x?'on':''}" role="radio" aria-checked="${v[k]===x}" data-a="wlSet" data-k="${k}" data-v="${x}">${x}</button>`).join('')}</div><div class="small" style="display:flex;justify-content:space-between;margin-top:3px;font-size:12px"><span>${a}</span><span>${z}</span></div></div>`).join('')+
     `<p class="small" style="margin:12px 0 0">Dolor muscular es el cansancio general de los músculos. Si te duele un punto concreto, anótalo en la sesión.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="wlSave" data-f="${f}"${n<4?' disabled style="opacity:.4"':''}>Guardar</button><button class="btn sec" data-a="wlSkip">Ahora no</button></div></div>`+wlPropHTML();}
 function wlAction(A,b){
@@ -1776,7 +1776,7 @@ const pushOld=p=>[...new Set((p.ids||[]).concat(p.wreg?['-w']:[]))];
 const pushHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length;};
 /* Horas de cada aviso: [lunes a viernes, sábados y domingos]. Sin hora de fin de semana, vale la de la semana */
 const pushHours=p=>{const s=[p.hour,p.hourF||p.hour],w=[p.wh||s[0],p.whF||p.wh||s[1]],r=[p.rh||'21:00',p.rhF||p.rh||'21:00'];return {s,w,r};};
-/* Qué se manda: '' sesión del día, '-r' recordatorio de registro, '-w' chequeo; con 'f' final, la parte del fin de semana si tiene otra hora. Del chequeo solo va la fecha y si está respondido, nunca las respuestas */
+/* Qué se manda: '' sesión del día, '-r' recordatorio de registro, '-w' check-in; con 'f' final, la parte del fin de semana si tiene otra hora. Del check-in solo va la fecha y si está respondido, nunca las respuestas */
 function pushRecs(p){
   const out=[],H=pushHours(p),we=x=>[0,6].includes(parseISO(x.d).getDay()),add=(s,on,[hd,hf],sess)=>{const types={hoy:!!on,reg:false};
     if(hf===hd||!sess.some(we)){out.push({s,hour:hd,types,sess});return;}
@@ -1867,7 +1867,7 @@ function progTab(){
    const pains=logsOf(S.plan,today0()).filter(x=>+x.l.pain>0).slice(-10).reverse();
    h+=`<div class="card"><h3>Dolor registrado</h3>${pains.length?pains.map(x=>`<div class="gl"><div class="bar" style="background:${+x.l.pain>=6?'#FF453A':+x.l.pain>=4?'#FF9F0A':'#FFD60A'}"></div><div><div class="tt">${x.l.pain}/10${x.l.zone?' · '+esc(x.l.zone):''}</div><div class="ds">${fmtD(x.d)} · ${esc(x.s.title)}</div></div></div>`).join(''):'<p class="small" style="margin:0">Sin dolor registrado.</p>'}</div>`;}
   h+=lineChart('Carga semanal: real frente a prevista (UA)',[{n:'Prevista',c:'#48484A',bar:1,v:p.ws.map(x=>x.plan)},{n:'Real',c:'#0A84FF',bar:1,off:.4,v:p.ws.map((x,i)=>i<=ci?x.load:null)}],{});
-  {const R=wlSeries(),wv=S.plan.map(W=>{const v=R[iso(wStart(W.n))];return v?Math.round(v.sum*10)/10:null;});if(wv.some(x=>x!=null))h+=lineChart('Chequeo semanal: sueño, fatiga y dolor muscular',[{n:'De 3 a 21. Menos es mejor',c:'#BF5AF2',v:wv}],{max:21,ticks:[3,12,21]});}
+  {const R=wlSeries(),wv=S.plan.map(W=>{const v=R[iso(wStart(W.n))];return v?Math.round(v.sum*10)/10:null;});if(wv.some(x=>x!=null))h+=lineChart('Check-in semanal: sueño, fatiga y dolor muscular',[{n:'De 3 a 21. Menos es mejor',c:'#BF5AF2',v:wv}],{max:21,ticks:[3,12,21]});}
   h+=lineChart('RPE medio por semana',[{n:'RPE medio',c:'#FFD60A',v:p.ws.map(x=>x.rpe)}],{max:10,ticks:[0,5,10],band:[3,4]});
   h+=`<div class="card small">Carga de sesión = RPE x minutos (sRPE de Foster). Carga prevista = minutos previstos x RPE esperado (rodaje 3,5; tirada larga 4,5; calidad 6,5; test 9; fuerza 5; carrera 8).</div>`;
   return h;
