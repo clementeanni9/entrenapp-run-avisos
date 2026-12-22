@@ -1,6 +1,6 @@
 // EntrenApp Run - service worker
 // Subí este número cada vez que cambies los íconos o el manifest.
-const CACHE = 'entrenapp-run-avisos-v19';
+const CACHE = 'entrenapp-run-avisos-v20';
 const ASSETS = [
   './',
   './index.html',
@@ -53,6 +53,7 @@ self.addEventListener('push', e => {
   try { m = Object.assign(m, e.data ? e.data.json() : {}); } catch (err) {}
   // El chequeo usa el mismo servidor: aquí se le pone su propio texto
   if (/^Chequeo de/.test(m.body)) m = Object.assign(m, { title: /semana/.test(m.body) ? '¿Cómo fue tu semana?' : '¿Cómo estás hoy?', body: 'Cuatro toques antes de entrenar. Tu plan lo tiene en cuenta.', tag: 'chequeo' });
+  if (/^Registro: /.test(m.body)) m = Object.assign(m, { title: '¿Hiciste tu sesión de hoy?', body: m.body.replace(/Registro: /g, '') + '. Regístrala en 30 segundos para que tu plan se ajuste.', tag: 'reg' });
   e.waitUntil(self.registration.showNotification(m.title, {
     body: m.body, tag: m.tag || 'entrenapp', icon: './icon-192.png', badge: './icon-192.png', data: { url: m.url || './' }
   }));
