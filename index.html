@@ -258,6 +258,16 @@ html[data-theme="light"] [style*="background:#48484A"]{background:var(--prev)!im
 .pCard .pRow span{flex:1;font-size:15px}.pCard .pRow small{display:block;font-size:12px;color:var(--t2);margin-top:2px}
 .pCard .pSel{background:var(--s2);color:var(--t1);border:0;border-radius:8px;padding:6px 8px;font-size:15px;font-variant-numeric:tabular-nums}
 .pCard .pBtns{display:flex;gap:8px;margin-top:10px}.pCard .pBtns .btn{flex:1}
+/* Ajustes: lista agrupada */
+.sTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.sTop .lt{margin:0}.sTop button,.sBack{color:var(--blue);font-size:17px;font-weight:600;min-height:44px}.sBack{font-weight:500}
+.sG{margin:0 0 20px}.sG>h2{font-size:13px;font-weight:600;color:var(--t2);margin:0 0 7px 14px;letter-spacing:0}.sG>p{font-size:13px;line-height:1.4;color:var(--t2);margin:7px 14px 0}
+.sL{background:var(--card);border-radius:14px;overflow:hidden}
+.sR{width:100%;display:flex;align-items:center;gap:12px;padding:0 14px;text-align:left;color:var(--t1);font-size:16px;font-weight:500}
+.sR>svg{flex:none;color:var(--blue)}.sR>.in{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:52px;padding:7px 0;border-top:1px solid var(--sep)}.sL>.sR:first-child>.in{border-top-color:transparent}
+.sR .sl{flex:1;line-height:1.3}.sR .sl small{display:block;font-size:13px;font-weight:400;color:var(--t2)}.sR .sv{font-size:15px;font-weight:400;color:var(--t2);white-space:nowrap}
+.sR.red,.sR.red>svg{color:var(--red)}.sR.act{color:var(--blue)}.sR .ck{color:var(--blue)}
+.sR select{background:var(--s2);color:var(--t1);border:0;border-radius:8px;min-height:36px;padding:0 8px;font-size:16px;font-variant-numeric:tabular-nums}
+.sR button.sr:active,button.sR:active{background:var(--s2)}
 /* Apertura */
 #splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:spSafe .2s 4s forwards;--spr:#fff}
 html[data-theme="light"] #splash{--spr:#1C1C1E}
@@ -330,7 +340,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='5.7.1',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='5.8',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},lr:S.lr||'',wl:S.wl||newWL(),savedAt:S.savedAt||0});
 /* Chequeo de bienestar: frecuencia y respuestas por fecha. w = por lunes de la semana valorada; d = por día. Sobrevive a los cambios de plan */
@@ -1570,23 +1580,43 @@ function gpHTML(){
     txt=`<b>${done}</b> de ${tot} sesiones`;}
   const pct=tot?Math.min(100,done/tot*100):0;
   return `<div class="gp"><div class="row"><span class="txt">${txt} · ${Math.round(pct)} %</span></div><div class="bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`;}
+/* Ajustes: lista agrupada. Una función nueva es una fila más en su grupo */
+const SI={plan:'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',fz:'M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10',jn:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.5c1.9.8 3 2.9 3 5.5',av:'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4',th:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1',ba:'M4 12h16M4 9.5v5M20 9.5v5',bk:'M12 4v11M8 11l4 4 4-4M5 19h14',cp:'M9 9h10v11H9zM5 15V4h10',rs:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'};
+const sIco=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${SI[k]}"/></svg>`;
+const sChev='<svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="var(--t2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
+const sRow=(ic,l,v,act,cls)=>`<button class="sR${cls?' '+cls:''}" ${act}>${ic?sIco(ic):''}<span class="in"><span class="sl">${l}</span>${v?`<span class="sv">${esc(v)}</span>`:''}${ic?sChev:''}</span></button>`;
+const sGrp=(t,rows,note)=>`<div class="sG">${t?`<h2>${t}</h2>`:''}<div class="sL">${rows.join('')}</div>${note?`<p>${note}</p>`:''}</div>`;
+const sPick=(act,opts,cur)=>opts.map(([v,l,s])=>`<button class="sR" role="radio" aria-checked="${v===cur}" data-a="${act}" data-v="${v}"><span class="in"><span class="sl">${l}${s?`<small>${s}</small>`:''}</span>${v===cur?`<span class="ck">${CHECK}</span>`:''}</span></button>`);
+const sSw=(k,l,s,on)=>`<div class="sR"><span class="in"><span class="sl">${l}<small>${s}</small></span><button class="sw${on?' on':''}" role="switch" aria-checked="${!!on}" aria-label="${l}" onclick="pushSet('${k}',${!on})"></button></span></div>`;
+const sSub=(t,h)=>`<div class="fade"><button class="sBack" data-a="setSub" data-v="">‹ Ajustes</button><div class="lt" style="margin:2px 0 18px;font-size:28px">${t}</div>${h}</div>`;
+const WLF={w:'Semanal',d:'Diario',n:'Nunca'},PBN={km:'Km',ses:'Sesiones',weeks:'Semanas'};
 function settingsHTML(){
-  const a=S.answers||{},ar=UI.armed.reset,light=document.documentElement.getAttribute('data-theme')==='light',gm=gpMode();
+  const a=S.answers||{},ar=UI.armed.reset,light=document.documentElement.getAttribute('data-theme')==='light',gm=gpMode(),p=pushPrefs();
+  if(UI.setv==='av')return avisosHTML();
+  if(UI.setv==='th')return sSub('Tema',sGrp('',sPick('themeSet',[['light','Claro'],['dark','Oscuro']],light?'light':'dark')));
+  if(UI.setv==='ba')return sSub('Barra de progreso',sGrp('',sPick('gpm',[['km','Km','Kilómetros hechos y previstos'],['ses','Sesiones','Sesiones hechas del plan'],['weeks','Semanas','Semanas completadas']],gm)));
   const sd=a.strDays==null||a.strDays===''?2:+a.strDays,sm=[20,30,45,60].includes(+a.strMin)?+a.strMin:45;
-  const ML={g:'Gimnasio',m:'Mancuernas o kettlebell',b:'Bandas o TRX',p:'Peso corporal'},mt=(Array.isArray(a.strMat)&&a.strMat.length?a.strMat:['g']).map(x=>ML[x]).filter(Boolean).join(', ');
-  const seg=(act,opts,cur)=>`<div class="seg" role="radiogroup">`+opts.map(([v,l])=>`<button type="button" role="radio" aria-checked="${cur===v}" class="${cur===v?'on':''}" data-a="${act}" data-v="${v}">${l}</button>`).join('')+'</div>';
-  return `<div class="fade"><div class="lt">Ajustes</div><button class="link" data-a="setBack" style="margin:2px 0 14px">‹ Volver al plan</button>
-  <div class="card"><h3>Mi plan</h3><p class="small">Carrera, fechas, días, ritmos y disponibilidad.</p><button class="btn sec" data-a="edit">Editar respuestas</button></div>
-  <div class="card"><h3>Fuerza</h3><p class="small">${sd===0?'Sin sesiones de fuerza':`${sd} ${sd===1?'día':'días'} por semana · ${sm} min · ${esc(mt)}`}</p><button class="btn sec" data-a="fzOpen">Cambiar días, duración y material</button></div>
-  ${wlSetHTML(seg)}
-  ${pushCardHTML()}
-  <div class="card"><h3>Apariencia</h3><span class="flabel">Tema</span>${seg('themeSet',[['dark','Oscuro'],['light','Claro']],light?'light':'dark')}
-  <span class="flabel" style="margin-top:12px">La barra de progreso muestra</span>${seg('gpm',[['km','Km'],['ses','Sesiones'],['weeks','Semanas']],gm)}</div>
-  <div class="card"><h3>Correr juntos</h3><p class="small">Para invitar a alguien, toca "Correr con alguien" en cualquier sesión de carrera. Si te mandaron un enlace, ábrelo aquí.</p><button class="btn sec" data-a="jInbox">Tengo una invitación</button></div>
-  <div class="card"><h3>Datos</h3><div class="row"><button class="btn sec" data-a="copy">Copiar plan</button><button class="btn sec" data-a="backup">Exportar progreso</button></div>
-  <button class="btn ${ar?'armed':'danger'}" style="margin-top:8px" data-a="reset">${ar?'Pulsa otra vez para borrar':'Empezar de nuevo'}</button>
-  <div class="foot" id="sync" role="status">${syncText()}</div></div>
-  <div class="foot">Este plan es orientativo y no sustituye una valoración médica o profesional.</div></div>`;
+  return `<div class="fade"><div class="sTop"><div class="lt">Ajustes</div><button data-a="setBack">Listo</button></div>`+
+    sGrp('Entrenamiento',[sRow('plan','Mi plan',a.rec?'Recuperación':a.dist==='gen'?'Forma general':`${dlab(a)} · ${fmtD(raceOf(a))}`,'data-a="edit"'),sRow('fz','Fuerza',sd===0?'Sin fuerza':`${sd} ${sd===1?'día':'días'} · ${sm} min`,'data-a="fzOpen"'),sRow('jn','Correr juntos','','data-a="jInbox"')])+
+    sGrp('App',[sRow('av','Avisos y chequeo',p.on&&pushSupport().ok?p.hour+' · '+WLF[S.wl.f]:'Sin avisos','data-a="setSub" data-v="av"'),sRow('th','Tema',light?'Claro':'Oscuro','data-a="setSub" data-v="th"'),sRow('ba','Barra de progreso',PBN[gm]||'Sesiones','data-a="setSub" data-v="ba"')])+
+    sGrp('Datos',[sRow('bk','Copia de seguridad','','data-a="backup"'),sRow('cp','Copiar plan como texto','','data-a="copy"'),sRow('rs',ar?'Pulsa otra vez para borrar':'Empezar de nuevo','','data-a="reset"','red')])+
+    `<div class="foot" id="sync" role="status">${syncText()}</div><div class="foot">Este plan es orientativo y no sustituye una valoración médica o profesional. Versión ${APPV}</div></div>`;
+}
+function avisosHTML(){
+  const p=pushPrefs(),sp=pushSupport(),on=p.on&&sp.ok,f=S.wl.f,hf=p.hourF||p.hour;let h='';
+  const sel=(k,l,v)=>{const o=[];for(let m=5*60;m<=22*60;m+=30){const t=String(Math.floor(m/60)).padStart(2,'0')+':'+(m%60?'30':'00');o.push(`<option value="${t}"${t===v?' selected':''}>${t}</option>`);}
+    return `<div class="sR"><span class="in"><span class="sl">${l}</span><select aria-label="Hora de los avisos, ${l.toLowerCase()}" onchange="pushSet('${k}',this.value)">${o.join('')}</select></span></div>`;};
+  if(on){
+    h+=sGrp('Avisos en el teléfono',[sSw('hoy','Sesión del día','Por la mañana, si toca entrenar',p.hoy)].concat(f==='n'?[]:[sSw('well','Chequeo',f==='w'?'Los lunes, si aún no respondiste':'Cada mañana, si aún no respondiste',p.well)],[sSw('reg','Recordatorio de registro','A las 21:00, si no marcaste la sesión',p.reg)]));
+    h+=sGrp('Hora de la mañana',[sel('hour','Lunes a viernes',p.hour),sel('hourF','Sábados y domingos',hf)],f==='n'?'':f==='w'?'Vale para la sesión del día y para el chequeo, que llega los lunes.':'Vale para la sesión del día y para el chequeo.');
+  }else{
+    const why={install:'En iPhone, los avisos solo funcionan con la app <b>instalada en la pantalla de inicio</b>. Instálala y ábrela desde su icono para activarlos.',denied:'Bloqueaste las notificaciones de esta app. Actívalas en los ajustes del móvil y vuelve aquí.',browser:'Este navegador no permite avisos. En Android usa Chrome; en iPhone, la app instalada desde Safari.',off:'Los avisos todavía no están disponibles.'}[sp.why];
+    h+=why?`<div class="sG"><h2>Avisos en el teléfono</h2><div class="card" style="margin:0"><p class="small" style="margin:0">${why}</p></div></div>`:sGrp('Avisos en el teléfono',[sRow('','Activar avisos','','onclick="pushOn()"','act')],'La sesión del día, el chequeo y un recordatorio por la noche si te olvidaste de registrar.');
+  }
+  h+=sGrp('Chequeo de bienestar',sPick('wlFreq',[['w','Semanal','De lunes a miércoles, sobre la semana anterior'],['d','Diario','Al levantarte, antes de entrenar'],['n','Nunca','Usa lo que respondiste al empezar']],f),f==='n'?'':'Sueño, fatiga, dolor muscular y estrés. La app te compara con tu propio promedio y, si estás peor, te propone ajustar.'+(f==='d'?' El plan se ajusta con el resumen de la semana, si respondes 4 días o más.':''));
+  if(on)h+=sGrp('',[sRow('','Enviar un aviso de prueba','',`onclick="pushSync(true).then(ok=>toast(ok?'Aviso de prueba enviado':'Sin conexión'))"`,'act'),sRow('','Desactivar todos los avisos','','onclick="pushOff()"','red')]);
+  h+=`<div class="foot">Tus respuestas, tu dolor y tu RPE se quedan en este dispositivo. Para avisarte solo se envían la fecha y el nombre de tus sesiones, y si ya respondiste el chequeo.${/Android/.test(navigator.userAgent)&&on?' Si no te llegan, quita Chrome del ahorro de batería.':''}</div>`;
+  return sSub('Avisos y chequeo',h);
 }
 function headerHTML(){
   const d=dayDiff(today0(),RACE),a=S.answers;
@@ -1658,11 +1688,6 @@ function wlHTML(){
   return `<div class="card" id="wlc"><h3>${f==='d'?'¿Cómo estás hoy?':'¿Cómo fue tu semana?'}</h3><p class="small">${f==='d'?'Mejor al levantarte, antes de entrenar.':`Del ${fmtD(wlMon())} al ${fmtD(addD(wlMon(),6))}. Mejor por la mañana, antes de entrenar.`}</p>`+
     WQ.map(([k,l,a,z])=>`<div style="margin-top:12px"><div style="font-size:15px;font-weight:600;margin-bottom:6px">${l}</div><div class="rpe" style="grid-template-columns:repeat(7,1fr)" role="radiogroup" aria-label="${l}, de 1 ${a.toLowerCase()} a 7 ${z.toLowerCase()}">${[1,2,3,4,5,6,7].map(x=>`<button style="--c:${col(x)}" class="${v[k]===x?'on':''}" role="radio" aria-checked="${v[k]===x}" data-a="wlSet" data-k="${k}" data-v="${x}">${x}</button>`).join('')}</div><div class="small" style="display:flex;justify-content:space-between;margin-top:3px;font-size:12px"><span>${a}</span><span>${z}</span></div></div>`).join('')+
     `<p class="small" style="margin:12px 0 0">Dolor muscular es el cansancio general de los músculos. Si te duele un punto concreto, anótalo en la sesión.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="wlSave" data-f="${f}"${n<4?' disabled style="opacity:.4"':''}>Guardar</button><button class="btn sec" data-a="wlSkip">Ahora no</button></div></div>`+wlPropHTML();}
-function wlSetHTML(seg){const f=S.wl.f,p=pushPrefs(),hs=[];for(let m=5*60;m<=12*60;m+=30){const v=String(Math.floor(m/60)).padStart(2,'0')+':'+(m%60?'30':'00');hs.push(`<option value="${v}"${v===p.whour?' selected':''}>${v}</option>`);}
-  return `<div class="card pCard"><h3>Chequeo de bienestar</h3><p class="small">Cuatro preguntas: sueño, fatiga, dolor muscular y estrés. La app te compara con tu propio promedio y, si estás peor, te propone ajustar.</p>${seg('wlFreq',[['w','Semanal'],['d','Diario'],['n','Nunca']],f)}
-  <p class="small" style="margin:8px 0 10px">${f==='w'?'Aparece los lunes y queda disponible hasta el miércoles.':f==='d'?'Aparece cada día. El plan se ajusta con el resumen de la semana, si respondes 4 días o más.':'No se pregunta nada. El plan usa lo que respondiste al empezar.'}</p>
-  ${f==='n'?'':p.on&&pushSupport().ok?`<div class="pRow"><span>Recordatorio<small>${f==='w'?'Los lunes':'Cada día'}, si aún no respondiste</small></span><select class="pSel" aria-label="Hora del recordatorio del chequeo" onchange="pushSet('whour',this.value)">${hs.join('')}</select><button class="sw${p.well?' on':''}" role="switch" aria-checked="${!!p.well}" aria-label="Recordatorio del chequeo" onclick="pushSet('well',${!p.well})"></button></div>`:'<p class="small" style="margin:0">Para recibir un recordatorio, activa los avisos en el móvil, aquí abajo.</p>'}
-  <p class="small" style="margin:10px 0 0;color:var(--t2)">Tus respuestas se quedan en este dispositivo.</p></div>`;}
 function wlAction(A,b){
   if(A==='wlSet'){(UI.wl=UI.wl||{})[b.dataset.k]=+b.dataset.v;render(true);}
   else if(A==='wlSave'){const v=UI.wl||{},f=b.dataset.f;if(WQ.some(q=>!v[q[0]]))return true;S.wl[f][f==='d'?iso(today0()):iso(wlMon())]={s:v.s,f:v.f,d:v.d,e:v.e};UI.wl=null;UI.wlForce=null;UI.wlDone=f;save();render(true);}
@@ -1678,7 +1703,7 @@ let wlDay=iso(today0());document.addEventListener('visibilitychange',()=>{if(doc
 /* ========= Avisos (notificaciones push) ========= */
 const PUSH_API='https://entrenapp-avisos.clementeanni.workers.dev';
 const PK='entrenappRunAvisos.push';
-function pushPrefs(){try{return Object.assign({on:false,hour:'07:30',hoy:true,reg:true,well:true,whour:'07:30'},JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){return {on:false,hour:'07:30',hoy:true,reg:true,well:true,whour:'07:30'}}}
+function pushPrefs(){try{return Object.assign({on:false,hour:'07:30',hoy:true,reg:true,well:true},JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){return {on:false,hour:'07:30',hoy:true,reg:true,well:true}}}
 function pushSave(p){try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
 function pushSupport(){
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1696,16 +1721,22 @@ function pushSessions(){
 async function pushSync(test){
   const p=pushPrefs();if(!p.on||!p.id||!PUSH_API)return false;
   try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(!sub)return false;
-    const r=await fetch(PUSH_API+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,sub:sub.toJSON(),hour:p.hour,
-      tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',types:{hoy:p.hoy,reg:p.reg},sess:pushSessions(),test:!!test})});
-    await wlPush(p,sub);return r.ok;}catch(e){return false;}}
-/* El chequeo va como segundo registro: solo fechas y si está respondido, nunca las respuestas */
-async function wlPush(p,sub){
-  const id=p.id+'-w',post=(u,o)=>fetch(PUSH_API+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
-  try{if(!p.well||S.wl.f==='n'||!S.plan){if(p.wreg){await post('/unsub',{id});p.wreg=false;pushKeepW(false);}return;}
-    const t=today0(),sess=[],day=S.wl.f==='d';for(let i=0;i<=60;i++){const d=addD(t,i);if(d<START||d>addD(wStart(NW),6)||(!day&&d.getDay()!==1))continue;sess.push({d:iso(d),t:day?'Chequeo de hoy':'Chequeo de la semana',done:i===0&&!!(day?S.wl.d[iso(d)]:S.wl.w[iso(wlMon())])});}
-    const r=await post('/sub',{id,sub:sub.toJSON(),hour:p.whour,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',types:{hoy:true,reg:false},sess});if(r.ok)pushKeepW(true);}catch(e){}}
-function pushKeepW(v){const q=pushPrefs();q.wreg=v;pushSave(q);}
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',recs=pushRecs(p);let ok=false;
+    for(const x of recs){const r=await pushPost('/sub',{id:p.id+x.s,sub:sub.toJSON(),hour:x.hour,tz,types:x.types,sess:x.sess,test:!!test&&!x.s});if(!x.s)ok=r.ok;}
+    const now=recs.map(x=>x.s).filter(Boolean);for(const s of pushOld(p))if(!now.includes(s))await pushPost('/unsub',{id:p.id+s});
+    const q=pushPrefs();q.ids=now;delete q.wreg;delete q.whour;pushSave(q);return ok;}catch(e){return false;}}
+const pushPost=(u,o)=>fetch(PUSH_API+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+const pushOld=p=>[...new Set((p.ids||[]).concat(p.wreg?['-w']:[]))];
+/* Qué se manda: '' sesiones, '-w' chequeo; con 'f' final, la parte del fin de semana si tiene otra hora. Del chequeo solo va la fecha y si está respondido, nunca las respuestas */
+function pushRecs(p){
+  const out=[],hf=p.hourF||p.hour,we=x=>[0,6].includes(parseISO(x.d).getDay()),add=(s,types,sess)=>{
+    if(hf===p.hour||!sess.some(we)){out.push({s,hour:p.hour,types,sess});return;}
+    out.push({s,hour:p.hour,types,sess:sess.filter(x=>!we(x))},{s:(s||'-')+'f',hour:hf,types,sess:sess.filter(we)});};
+  add('',{hoy:p.hoy,reg:p.reg},pushSessions());
+  if(p.well&&S.wl.f!=='n'&&S.plan){const t=today0(),sess=[],day=S.wl.f==='d';
+    for(let i=0;i<=60;i++){const d=addD(t,i);if(d<START||d>addD(wStart(NW),6)||(!day&&d.getDay()!==1))continue;sess.push({d:iso(d),t:day?'Chequeo de hoy':'Chequeo de la semana',done:i===0&&!!(day?S.wl.d[iso(d)]:S.wl.w[iso(wlMon())])});}
+    add('-w',{hoy:true,reg:false},sess);}
+  return out;}
 let pushT=null;function pushSyncSoon(){if(!pushPrefs().on)return;clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),3000);}
 async function pushOn(){
   const sp=pushSupport();if(!sp.ok){render(true);return;}
@@ -1725,31 +1756,9 @@ async function pushOff(){
   const p=pushPrefs();
   try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch(e){}
   try{if(p.id)await fetch(PUSH_API+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id})});}catch(e){}
-  try{if(p.wreg)await fetch(PUSH_API+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id+'-w'})});}catch(e){}
-  p.wreg=false;p.on=false;pushSave(p);toast('Avisos desactivados');render(true);}
+  for(const s of pushOld(p))try{await pushPost('/unsub',{id:p.id+s});}catch(e){}
+  delete p.wreg;p.ids=[];p.on=false;pushSave(p);toast('Avisos desactivados');render(true);}
 function pushSet(k,v){const p=pushPrefs();p[k]=v;pushSave(p);pushSyncSoon();render(true);}
-function pushCardHTML(){
-  const p=pushPrefs(),sp=pushSupport();
-  const and=/Android/.test(navigator.userAgent);
-  let body='';
-  if(p.on&&sp.ok){
-    const hours=[];for(let m=5*60;m<=22*60;m+=30){const v=String(Math.floor(m/60)).padStart(2,'0')+':'+(m%60?'30':'00');hours.push(`<option value="${v}"${v===p.hour?' selected':''}>${v}</option>`);}
-    body=`<div class="pRow"><span>Sesión del día</span><select class="pSel" aria-label="Hora del aviso" onchange="pushSet('hour',this.value)">${hours.join('')}</select><button class="sw${p.hoy?' on':''}" role="switch" aria-checked="${p.hoy}" aria-label="Aviso de la sesión del día" onclick="pushSet('hoy',${!p.hoy})"></button></div>
-    <div class="pRow"><span>Recordatorio de registro<small>A las 21:00, si no marcaste la sesión</small></span><button class="sw${p.reg?' on':''}" role="switch" aria-checked="${p.reg}" aria-label="Recordatorio de registro" onclick="pushSet('reg',${!p.reg})"></button></div>
-    <div class="pBtns"><button class="btn sec" onclick="pushSync(true).then(ok=>toast(ok?'Aviso de prueba enviado':'Sin conexión'))">Probar aviso</button><button class="btn sec" onclick="pushOff()">Desactivar</button></div>`;
-  }else if(sp.why==='install'){
-    body=`<p class="small" style="margin:0">En iPhone, los avisos solo funcionan con la app <b>instalada en la pantalla de inicio</b>. Instálala y ábrela desde su icono para activarlos.</p>`;
-  }else if(sp.why==='denied'){
-    body=`<p class="small" style="margin:0">Bloqueaste las notificaciones de esta app. Actívalas en los ajustes del móvil y vuelve aquí.</p>`;
-  }else if(sp.why==='browser'){
-    body=`<p class="small" style="margin:0">Este navegador no permite avisos. En Android usa Chrome; en iPhone, la app instalada desde Safari.</p>`;
-  }else if(sp.why==='off'){
-    body=`<p class="small" style="margin:0">Los avisos todavía no están disponibles.</p>`;
-  }else{
-    body=`<p class="small">Te avisamos por la mañana de la sesión que toca y, por la noche, si te olvidaste de registrarla.</p><button class="btn" onclick="pushOn()">Activar avisos</button>`;
-  }
-  return `<div class="card pCard"><h3>Avisos en el móvil</h3>${body}
-  <p class="small" style="margin:10px 0 0;color:var(--t2)">Solo se envían la fecha y el nombre de tus sesiones, y si ya respondiste el chequeo. Nunca tus respuestas, tu dolor, tu RPE ni otros datos de salud.${and&&p.on?' Si no te llegan, quita Chrome del ahorro de batería.':''}</p></div>`;}
 if(pushPrefs().on)addEventListener('load',()=>setTimeout(()=>pushSync(false),1500));
 function resTab(P){
   const a=S.answers,cw=curWeek(),meta=S.meta;
@@ -2452,7 +2461,8 @@ document.addEventListener('click',async e=>{
   else if(A==='back'){UI.errs={};UI.step--;render();window.scrollTo(0,0);}
   else if(A==='cancelEdit'){S.draft=null;UI.editing=false;UI.view='plan';save();render();window.scrollTo(0,0);}
   else if(A==='theme'){const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('entrenappRunAvisos.theme',t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#F2F2F7':'#000000';render(true);}
-  else if(A==='settings'){UI.view='settings';render();window.scrollTo(0,0);}
+  else if(A==='setSub'){UI.setv=b.dataset.v;render();window.scrollTo(0,0);}
+  else if(A==='settings'){UI.view='settings';UI.setv='';render();window.scrollTo(0,0);}
   else if(A==='setBack'){UI.view='plan';render();window.scrollTo(0,0);}
   else if(A==='themeSet'){const t=b.dataset.v;document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('entrenappRunAvisos.theme',t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#F2F2F7':'#000000';render(true);}
   else if(A==='tab'){UI.tab=b.dataset.v;render();window.scrollTo(0,0);}
@@ -2511,7 +2521,7 @@ document.addEventListener('click',async e=>{
     toast(ok?'Archivo descargado':'Aquí no se pueden descargar archivos: usa Copiar texto');}
   else if(A==='bkPrev'){const pb=prevBackup();if(!pb)return;if(!arm('prev',b,'Pulsa otra vez para restaurar','Restaurar esa copia'))return;adopt(pb.d);save();closeSheet();UI.view='plan';UI.tab='plan';UI.open=new Set([openWk()]);render();window.scrollTo(0,0);toast('Copia anterior restaurada');}
   else if(A==='reset'){
-    if(!arm('reset',b,'Pulsa otra vez para borrar','Empezar de nuevo'))return;
+    if(!arm('reset',b.querySelector('.sl')||b,'Pulsa otra vez para borrar','Empezar de nuevo'))return;
     UI.armed.reset=false;S=Object.assign({v:2,hist:[],log:{},moves:{},draft:null,repeats:[],dismiss:{},savedAt:0,wl:newWL()},EMPTYX());try{localStorage.removeItem(KEY);}catch(x){}save();UI.view='welcome';render();window.scrollTo(0,0);}
 });
 function logChange(fn,wn){
@@ -2671,7 +2681,7 @@ function jRecvSheet(){
   if(D<today0())h+=`<div class="alert" style="--c:var(--orange);margin-top:12px"><b>Fecha pasada</b><p>Esta invitación era para un día que ya pasó.</p></div>`;
   h+=oSesHTML(o);
   if(!S.plan||!S.answers){
-    h+=`<div class="alert" style="--c:var(--blue);margin-top:12px"><b>Aquí no hay ningún plan</b><p>Si ya usas EntrenApp Run desde la pantalla de inicio, en el iPhone esa app guarda tus datos aparte de Safari. Copia el enlace, abre la app y pégalo en Ajustes > Correr juntos > Tengo una invitación.</p></div>
+    h+=`<div class="alert" style="--c:var(--blue);margin-top:12px"><b>Aquí no hay ningún plan</b><p>Si ya usas EntrenApp Run desde la pantalla de inicio, en el iPhone esa app guarda tus datos aparte de Safari. Copia el enlace, abre la app y pégalo en Ajustes > Correr juntos.</p></div>
     <button class="btn" data-a="jCopyInv">Copiar enlace</button><button class="btn sec" style="margin-top:10px" data-a="jIcs">Añadir al calendario</button><button class="btn sec" style="margin-top:10px" data-a="closeSheet">Cerrar</button>`;
     sheet(h);return;}
   const w=Math.floor(dayDiff(START,D)/7)+1,d=(D.getDay()+6)%7;
@@ -2714,7 +2724,7 @@ function jIcs(o){
   const blob=new Blob([L.join('\r\n')],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='correr-juntos.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
 }
 
-function jInbox(){sheet(`<h3 style="font-size:20px">Tengo una invitación</h3><p class="small">Pega aquí el enlace que te han mandado.</p><textarea id="jIn" style="min-height:90px" placeholder="https://...#junt=..."></textarea><p class="small" id="jErr" style="color:var(--red)"></p><button class="btn" data-a="jOpen">Abrir invitación</button><button class="btn sec" style="margin-top:10px" data-a="closeSheet">Cancelar</button>`);}
+function jInbox(){sheet(`<h3 style="font-size:20px">Tengo una invitación</h3><p class="small">Pega aquí el enlace que te mandaron. Para invitar tú, toca "Correr con alguien" en cualquier sesión de carrera.</p><textarea id="jIn" style="min-height:90px" placeholder="https://...#junt=..."></textarea><p class="small" id="jErr" style="color:var(--red)"></p><button class="btn" data-a="jOpen">Abrir invitación</button><button class="btn sec" style="margin-top:10px" data-a="closeSheet">Cancelar</button>`);}
 
 function jFromHash(){const o=invParse(location.hash);if(!o)return false;UI.inv=o;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}return true;}
 
