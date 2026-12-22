@@ -19,6 +19,8 @@ if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-sche
 document.documentElement.setAttribute('data-theme',t);
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#F2F2F7':'#000000';
 var b=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(b)b.content=t==='light'?'default':'black-translucent';})();
+/* Sin animación de apertura: recarga, enlace de invitación o 'Reducir movimiento' */
+(function(){var s=/junt=/.test(location.hash)||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);try{if(sessionStorage.getItem('entrenappRunAvisos.sp'))s=true;sessionStorage.setItem('entrenappRunAvisos.sp','1')}catch(e){}if(s)document.documentElement.classList.add('nosp');})();
 </script>
 <style>
 :root{--bg:#000;--bg0:rgba(0,0,0,0);--bar:rgba(0,0,0,.86);--segon:#636366;--swoff:#39393D;--t3:#D1D1D6;--chkb:#636366;--inset:#1C1C1E;--grab:#48484A;--grid:#38383A;--prev:#48484A;--card:#1C1C1E;--s2:#2C2C2E;--sep:#38383A;--t1:#FFF;--t2:#8E8E93;--blue:#0A84FF;--green:#30D158;--orange:#FF9F0A;--red:#FF453A;--purple:#BF5AF2;--teal:#64D2FF;--yellow:#FFD60A;
@@ -256,9 +258,16 @@ html[data-theme="light"] [style*="background:#48484A"]{background:var(--prev)!im
 .pCard .pRow span{flex:1;font-size:15px}.pCard .pRow small{display:block;font-size:12px;color:var(--t2);margin-top:2px}
 .pCard .pSel{background:var(--s2);color:var(--t1);border:0;border-radius:8px;padding:6px 8px;font-size:15px;font-variant-numeric:tabular-nums}
 .pCard .pBtns{display:flex;gap:8px;margin-top:10px}.pCard .pBtns .btn{flex:1}
+/* Apertura */
+#splash{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:spSafe .2s 4s forwards;--spr:#fff}
+html[data-theme="light"] #splash{--spr:#1C1C1E}
+html.nosp #splash{display:none}
+#splash .logo{opacity:0}#spz{transform:scale(0);transform-origin:384px 150px}
+@keyframes spSafe{to{opacity:0;visibility:hidden}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg width="170" height="147" viewBox="84 96 356 300"><defs><linearGradient id="spg" gradientUnits="userSpaceOnUse" x1="128" y1="352" x2="384" y2="150"><stop offset=".1" stop-color="#0A84FF"/><stop offset=".95" stop-color="#30D158"/></linearGradient></defs><path id="spl" d="M128 351C190 351 198 261 252 261C262 261 262 263 272 263C322 263 326 172 384 150" fill="none" stroke="url(#spg)" stroke-width="36" stroke-linecap="round" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="1"/><circle cx="128" cy="352" r="22" style="fill:var(--bg)" stroke="#0A84FF" stroke-width="12"/><g id="spz"><circle cx="384" cy="150" r="34" fill="#30D158" style="stroke:var(--spr)" stroke-width="12"/></g></svg><span class="logo"><span class="g">EntrenApp</span> <span class="r">Run</span></span></div>
 <div class="sbar"></div>
 <div class="wrap" id="app"></div>
 <div id="layer"></div>
@@ -321,7 +330,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='5.5',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='5.6',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},savedAt:S.savedAt||0});
 const EMPTYX=()=>({extras:{},adj:[],rest:[],noAdj:{},lastAdj:null,jnt:{}});
@@ -2667,6 +2676,20 @@ render();
 if(UI.inv)setTimeout(jRecvSheet,150);
 addEventListener('hashchange',()=>{if(jFromHash())jRecvSheet();});
 if(UI.updated&&S.answers)setTimeout(()=>toast(UI.oldV<5?'App actualizada: fuerza nueva, cierre de carrera, avisos e imágenes para compartir. Tu registro sigue igual.':'App actualizada.'),400);
+/* Animación de apertura: 0,8 s (1,5 s la primera vez). Para quitarla, borra este bloque y el div #splash. */
+(function(){
+  const sp=document.getElementById('splash');if(!sp)return;const end=()=>sp.remove();
+  if(document.documentElement.classList.contains('nosp')||!sp.animate){end();return;}
+  let T=800;try{if(UI.view==='welcome'&&!localStorage.getItem('entrenappRunAvisos.splash'))T=1500;localStorage.setItem('entrenappRunAvisos.splash','1');}catch(e){}
+  sp.addEventListener('click',end);setTimeout(end,T+1200);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const go=(e,k,a,b,z)=>e.animate(k,{delay:a*T,duration:(b-a)*T,easing:z||'ease-out',fill:'both'});
+    go(document.getElementById('spl'),[{strokeDashoffset:1},{strokeDashoffset:0}],0,.6,'cubic-bezier(.5,0,.3,1)');
+    go(document.getElementById('spz'),[{transform:'scale(0)'},{transform:'scale(1.25)',offset:.6},{transform:'scale(1)'}],.5,.75);
+    go(sp.querySelector('.logo'),[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],.2,.55);
+    go(sp,[{opacity:1},{opacity:0}],.8,1).onfinish=end;
+  }));
+})();
 initRemote();
 </script>
 <script>
