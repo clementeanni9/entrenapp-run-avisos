@@ -340,7 +340,7 @@ const dist=km=>km<1?Math.round(km*1000/10)*10+' m':nf(km,1)+' km';
 /* ========= Almacenamiento ========= */
 const KEY='entrenappRunAvisos.v1';
 let MEM=null;
-const KEY2='entrenappRunAvisos.v2',APPV='5.11.1',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
+const KEY2='entrenappRunAvisos.v2',APPV='5.12',KPREV='entrenappRunAvisos.prev',KAPPV='entrenappRunAvisos.appv';
 /* Lo que se guarda: respuestas (con historial), registro, cambios de día y borrador. El plan se recalcula. */
 const persisted=()=>({app:'EntrenAppRun',v:2,hist:S.hist,log:S.log,moves:S.moves,draft:S.draft,repeats:S.repeats||[],dismiss:S.dismiss||{},extras:S.extras||{},adj:S.adj||[],rest:S.rest||[],noAdj:S.noAdj||{},lastAdj:S.lastAdj||null,jnt:S.jnt||{},lr:S.lr||'',wl:S.wl||newWL(),savedAt:S.savedAt||0});
 /* Check-in: frecuencia y respuestas por fecha. w = por lunes de la semana valorada; d = por día. Sobrevive a los cambios de plan */
@@ -657,7 +657,6 @@ const SB={
   ['Curl de bíceps en polea','g','Codos pegados al cuerpo. Sube sin balancear el tronco y baja en 2 s.'],
   ['Curl martillo con mancuernas','m','Palmas enfrentadas y codos pegados al cuerpo. Sube sin balancear el tronco.'],
   ['Curl de bíceps con mancuernas','m','Gira la palma hacia arriba mientras subes. Baja despacio.'],
-  ['Rotación interna con banda','b','Codo pegado al cuerpo a 90°, banda anclada a un lado. Lleva la mano hacia el ombligo y vuelve despacio.','armU'],
   ['Curl de bíceps con banda','b','Pisa la banda con los dos pies. Codos fijos, sube y baja controlado.'],
   ['Curl con toalla','h','Pisa el centro de una toalla y tira de los extremos doblando los codos contra tu propia resistencia, 5 s cada repetición.']]},
  calfA:{k:'uni',v:[
@@ -714,7 +713,6 @@ const SB={
   ['Press de hombro con mancuernas de pie','m','Aprieta los glúteos y empuja las mancuernas sobre la cabeza sin arquear la espalda.'],
   ['Elevación en Y en banco inclinado','m','Pecho apoyado en un banco inclinado. Sube las mancuernas ligeras en Y con los pulgares hacia arriba.'],
   ['Face pull con banda','b','Banda a la altura de la cara. Tira hacia la frente separando las manos y girando los brazos hacia fuera.'],
-  ['Rotación externa con banda','b','Codo pegado al cuerpo a 90°, banda anclada al otro lado. Lleva la mano hacia fuera sin despegar el codo.','upU'],
   ['Ángeles en la pared','p','Espalda y brazos contra la pared. Desliza los brazos arriba y abajo sin despegarlos.']]},
  trunkB:{k:'coreR',v:[
   ['Leñador en polea de bajo a alto','g','Polea baja. Lleva las manos desde fuera de la rodilla hasta por encima del hombro contrario, abriendo el pecho.'],
@@ -774,29 +772,28 @@ function strS(id,day,k,ph,plyoOK,afterQ,a,sv){
   const types=SDn<=1?['C']:SDn===2?['A','B']:['A','B','C'],ty=types[k%types.length],D=SDAY[ty];
   const mats=strMats(a),TL=[20,30,45,60];let dur=TL.includes(+a.strMin)?+a.strMin:45;if(p==='taper')dur=TL[Math.max(0,TL.indexOf(dur)-1)];
   const T=STIER[dur],seen=new Set(),taper=p==='taper';
-  const it=(pat,sets)=>{const {x,k:kk}=strPick(pat,mats,sv,seen);const r=SREP[kk][pi];return {n:x[0],d:sets?`${sets} x ${r}`:r,c:x[2]};};
+  const it=(pat,sets,g)=>{const {x,k:kk}=strPick(pat,mats,sv,seen);const r=SREP[kk][pi];return {n:x[0],d:sets?`${sets} x ${r}`:r,c:x[2],...(g?{g}:{})};};
   const rep=(L,n)=>{const o=[];for(let i=0;i<n;i++)o.push(L[i%L.length]);return o;};
   const circ=[];
   circ.push({name:'Movilidad',items:rep(D.mov,T.mov).map(q=>it(q,0))});
-  circ.push({name:'Activación',items:rep(D.act,T.act).map(q=>it(q,T.ra))});
-  if(plyoOK)circ.push({name:'Fuerza · Saltos',items:rep([D.ply],dur>=60?2:1).map(q=>it(q,2))});
+  /* Sin circuitos de un solo ejercicio: los saltos cierran la activación y los brazos van dentro de los circuitos de fuerza */
+  circ.push({name:plyoOK?'Activación y saltos':'Activación',items:rep(D.act,T.act).map(q=>it(q,T.ra)).concat(plyoOK?rep([D.ply],dur>=60?2:1).map(q=>it(q,2,'ply')):[])});
   const used=new Set(),c1=D.c1.slice(0,T.c1);c1.forEach(q=>used.add(q));
   const r1=taper?2:p==='dev'?Math.min(T.r1+1,4):T.r1,r2=taper?2:T.r2;
-  const c1i=c1.map(q=>it(q,r1));c1i.push(it(D.ft[0],r1));
+  const c1i=c1.map(q=>it(q,r1));if(T.arm>1)c1i.push(it(D.arm[1],r1,'arm'));c1i.push(it(D.ft[0],r1));
   circ.push({name:'Fuerza · Circuito 1',items:c1i});
   const c2=D.c2.filter(q=>!used.has(q)).slice(0,T.c2),c2i=c2.map(q=>it(q,r2));
-  if(dur===20)c2i.push(it(D.arm[0],r2));
+  const br=it(D.arm[0],r2,'arm');if(!c1i.some(i=>i.n===br.n))c2i.push(br);
   c2i.push(it(D.ft[1],r2));
   circ.push({name:'Fuerza · Circuito 2',items:c2i});
-  if(dur>20)circ.push({name:'Fuerza · Brazos',items:D.arm.slice(0,T.arm).map(q=>it(q,taper?2:dur>=45?3:2))});
   const rest=p==='dev'?'90-120 s':'60-90 s';
   return mk(id,day,'strength',{title:D.t,km:0,min:dur,circ,rpeExp:5,str:ty,warm:'',cool:'',
-    note:`Toca cada ejercicio para ver cómo se hace. Movilidad lenta y sin forzar, soltando el aire en el recorrido. Activación con control y sin descanso entre ejercicios. En la fuerza, haz cada circuito seguido y descansa ${rest} entre vueltas, con carga que te deje 2-3 repeticiones en reserva.`+(afterQ==='q'?' Hoy va después de la sesión de calidad.':afterQ==='r'?' Hoy va después de la sesión de carrera.':'')+(p==='spec'?' Explosivo: sube rápido, baja controlado.':'')});
+    note:`Toca cada ejercicio para ver cómo se hace. Movilidad lenta y sin forzar, soltando el aire en el recorrido. Activación con control y sin descanso entre ejercicios.${plyoOK?' Antes de los saltos, descansa 30 s y hazlos con buena técnica.':''} En la fuerza, haz cada circuito seguido y descansa ${rest} entre vueltas, con carga que te deje 2-3 repeticiones en reserva.`+(afterQ==='q'?' Hoy va después de la sesión de calidad.':afterQ==='r'?' Hoy va después de la sesión de carrera.':'')+(p==='spec'?' Explosivo: sube rápido, baja controlado.':'')});
 }
 
 /* Fuerza corta y ligera: los mismos ejercicios, sin saltos ni brazos y con una vuelta menos */
 function lightS(s,nt){const e=JSON.parse(JSON.stringify(s));
-  e.circ=e.circ.filter(c=>!/Saltos|Brazos/.test(c.name));e.circ.forEach(c=>{if(/^Fuerza/.test(c.name))c.items.forEach(i=>{i.d=i.d.replace(/^(\d+) x/,(m,n)=>Math.max(1,Math.min(2,+n-1))+' x');});});
+  e.circ.forEach(c=>{c.items=c.items.filter(i=>!i.g);c.name=c.name.replace(' y saltos','');if(/^Fuerza/.test(c.name))c.items.forEach(i=>{i.d=i.d.replace(/^(\d+) x/,(m,n)=>Math.max(1,Math.min(2,+n-1))+' x');});});
   e.min={60:40,45:30,30:20,20:15}[s.min]||Math.round(s.min*.7);e.rpeExp=3.5;e.title=s.title+' · ligera';
   e.note=nt+'Baja el peso: termina cada serie sintiendo que podrías hacer 4 o 5 repeticiones más. Toca cada ejercicio para ver cómo se hace.';return e;}
 
